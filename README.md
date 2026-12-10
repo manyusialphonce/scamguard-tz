@@ -46,12 +46,12 @@ The Pages project uses:
 Before report submission can work in production, follow [Cloudflare setup](docs/CLOUDFLARE_SETUP.md):
 1. Create D1 database `scamguard-tz-db`.
 2. Bind it to Pages using variable name `DB` and add its database ID to the Wrangler configuration.
-3. Apply `migrations/0001_initial_schema.sql`.
-4. Apply `migrations/0002_identity_learning.sql` and `migrations/0003_admin_sessions.sql` once each if not already applied.
-5. Configure `TURNSTILE_SITE_KEY` as a Pages variable.
-6. Configure `TURNSTILE_SECRET_KEY` and `REPORT_RATE_LIMIT_SECRET` as Pages secrets.
-7. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, and `ADMIN_SESSION_SECRET` as described in [admin setup](docs/ADMIN_MODERATION_SETUP.md).
-8. Redeploy and verify `/api/health` and `/admin`.
+3. Apply `migrations/0001_initial_schema.sql` once.
+4. Configure `TURNSTILE_SITE_KEY` as a Pages variable.
+5. Configure `TURNSTILE_SECRET_KEY` and `REPORT_RATE_LIMIT_SECRET` as Pages secrets.
+6. Redeploy and verify `/api/health` and report submission.
+
+For administrator moderation, additionally apply `migrations/0003_admin_sessions.sql` once to the same D1 database and configure `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, and `ADMIN_SESSION_SECRET` as described in [admin setup](docs/ADMIN_MODERATION_SETUP.md). Migration 0002 is the separate identity/learning schema and should not be rerun if already applied.
 
 Do not put secret values in GitHub or source code.
 
