@@ -47,7 +47,7 @@ const envFor = (db: ReturnType<typeof makeDb>["db"]) => ({
 });
 function makeRequest(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
-  headers.set("Origin", "https://scamguard-tz.pages.dev");
+  if (!headers.has("Origin")) headers.set("Origin", "https://scamguard-tz.pages.dev");
   headers.set("CF-Connecting-IP", "192.0.2.44");
   if (init.body) headers.set("Content-Type", "application/json");
   return new Request("https://scamguard-tz.pages.dev" + path, { ...init, headers });
