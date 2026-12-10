@@ -1,3 +1,5 @@
+import { derivePasswordKey, PASSWORD_ITERATIONS } from "./password";
+
 interface D1Result { success: boolean; meta?: { changes?: number } }
 interface D1Statement {
   bind(...values: unknown[]): D1Statement;
@@ -23,7 +25,6 @@ export type UserRecord = {
 type SessionRecord = UserRecord & { session_id: string; expires_at: string };
 
 const encoder = new TextEncoder();
-const ITERATIONS = 210000;
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 export const json = (data: unknown, status = 200) => Response.json(data, {
   status,
@@ -53,25 +54,31 @@ async function hmac(value: string, secret: string): Promise<string> {
 }
 async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS }, key, 256));
-  return `pbkdf2$${ITERATIONS}$${base64Url(salt)}$${base64Url(bits)}`;
+  const bits = await derivePasswordKey(password, salt, PASSWORD_ITERATIONS);
+  return "pbkdf2$" + PASSWORD_ITERATIONS + "$" + base64Url(salt) + "$" + base64Url(bits);
 }
 async function verifyPassword(password: string, encoded: string): Promise<boolean> {
   const parts = encoded.split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
   const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations < ITERATIONS || iterations > 1000000) return false;
+  if (iterations !== PASSWORD_ITERATIONS) return false;
+
+  let salt: Uint8Array;
+  let expected: Uint8Array;
   try {
-    const salt = decodeBase64Url(parts[2]);
-    const expected = decodeBase64Url(parts[3]);
-    if (salt.length < 16 || expected.length !== 32) return false;
-    const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-    const actual = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256));
-    let mismatch = 0;
-    for (let i = 0; i < actual.length; i++) mismatch |= actual[i] ^ expected[i];
-    return mismatch === 0;
-  } catch { return false; }
+    salt = decodeBase64Url(parts[2]);
+    expected = decodeBase64Url(parts[3]);
+  } catch {
+    return false;
+  }
+  if (salt.length < 16 || expected.length !== 32) return false;
+
+  // Let runtime crypto failures reach the endpoint handler and become a logged 503,
+  // rather than incorrectly reporting them as invalid credentials.
+  const actual = await derivePasswordKey(password, salt, iterations);
+  let mismatch = 0;
+  for (let i = 0; i < actual.length; i++) mismatch |= actual[i] ^ expected[i];
+  return mismatch === 0;
 }
 function readCookie(request: Request, name: string): string | null {
   const item = request.headers.get("Cookie")?.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));

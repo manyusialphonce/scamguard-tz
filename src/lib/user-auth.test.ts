@@ -74,6 +74,9 @@ describe("public user registration", () => {
     expect(response.headers.get("Set-Cookie")).toContain("Secure");
     expect(response.headers.get("Set-Cookie")).toContain("SameSite=Lax");
     expect(db.batch).toHaveBeenCalledTimes(1);
+    const userInsert = statements.find(item => item.query.includes("INSERT INTO users"));
+    expect(userInsert?.values[3]).toBeTypeOf("string");
+    expect((userInsert?.values[3] as string).startsWith("pbkdf2$210000$")).toBe(true);
     expect(statements.some(item => item.query.includes("INSERT INTO rate_limit_events"))).toBe(true);
   });
 

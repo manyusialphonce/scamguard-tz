@@ -28,6 +28,8 @@ PY
 
 Keep the printed hash private. Do not paste the password or hash into source code, GitHub, an issue, or chat.
 
+The runtime verifies this same `pbkdf2$210000$...` format using Cloudflare Workers `node:crypto` PBKDF2. Do not lower the iteration count to work around Web Crypto limits; this project deliberately uses the Node.js crypto compatibility API.
+
 Generate a separate session-signing/rate-limit secret in Termux:
 
 ```bash

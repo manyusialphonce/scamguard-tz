@@ -9,5 +9,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["functions/**/*.ts", "functions/**/*.d.ts"]
+  "include": ["functions/**/*.ts", "functions/**/*.d.ts", "src/types/node-crypto.d.ts"]
 }
