@@ -152,7 +152,7 @@ function AdminModeration(){
   try{
    const response=await fetch("/api/admin/reports",{headers:{Accept:"application/json"},credentials:"same-origin"});
    const data=await response.json() as {items?:ModerationReport[];error?:string};
-   if(!response.ok)throw new Error(data.error||"Could not load reports. Confirm Cloudflare Access is configured for /admin/* and /api/admin/*.");
+   if(!response.ok)throw new Error(data.error||"Could not load reports. Confirm the administrator session is active.");
    setItems(data.items||[]);
   }catch(e){setError(e instanceof Error?e.message:"Moderation service is unavailable.");}
   finally{setLoading(false);}
