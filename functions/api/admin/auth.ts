@@ -83,11 +83,16 @@ async function recordFailure(request: Request, env: AdminEnv): Promise<void> {
   if (!env.DB || !env.ADMIN_SESSION_SECRET) return;
   const key = await clientKey(request, env.ADMIN_SESSION_SECRET);
   const now = new Date();
-  const row = await env.DB.prepare("SELECT attempts, window_started_at FROM admin_login_attempts WHERE ip_hash = ?").bind(key).first<{ attempts: number; window_started_at: string }>();
-  const active = row && now.getTime() - new Date(row.window_started_at).getTime() < 15 * 60 * 1000;
-  const attempts = active ? row.attempts + 1 : 1;
-  const blockedUntil = attempts >= 5 ? new Date(now.getTime() + 15 * 60 * 1000).toISOString() : null;
-  await env.DB.prepare("INSERT INTO admin_login_attempts (ip_hash, attempts, window_started_at, blocked_until) VALUES (?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET attempts = excluded.attempts, window_started_at = excluded.window_started_at, blocked_until = excluded.blocked_until").bind(key, attempts, active ? row.window_started_at : now.toISOString(), blockedUntil).run();
+  const timestamp = now.toISOString();
+  const cutoff = new Date(now.getTime() - 15 * 60 * 1000).toISOString();
+  const blockedUntil = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
+  await env.DB.prepare(
+    "INSERT INTO admin_login_attempts (ip_hash, attempts, window_started_at, blocked_until) VALUES (?, 1, ?, NULL) " +
+    "ON CONFLICT(ip_hash) DO UPDATE SET " +
+    "attempts = CASE WHEN window_started_at > ? THEN attempts + 1 ELSE 1 END, " +
+    "window_started_at = CASE WHEN window_started_at > ? THEN window_started_at ELSE ? END, " +
+    "blocked_until = CASE WHEN (CASE WHEN window_started_at > ? THEN attempts + 1 ELSE 1 END) >= 5 THEN ? ELSE NULL END"
+  ).bind(key, timestamp, cutoff, cutoff, timestamp, cutoff, blockedUntil).run();
 }
 export async function authenticateAdmin(request: Request, env: AdminEnv): Promise<{ email: string; session: SessionRow } | null> {
   if (!env.DB || !env.ADMIN_SESSION_SECRET) return null;
@@ -119,7 +124,8 @@ export async function loginAdmin(request: Request, env: AdminEnv): Promise<Respo
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
   const configuredEmail = env.ADMIN_EMAIL.trim().toLowerCase();
-  const valid = email === configuredEmail && password.length >= 12 && password.length <= 256 && await verifyPassword(password, env.ADMIN_PASSWORD_HASH);
+  const passwordValid = await verifyPassword(password.slice(0, 256), env.ADMIN_PASSWORD_HASH);
+  const valid = email === configuredEmail && password.length >= 12 && password.length <= 256 && passwordValid;
   if (!valid) {
     await recordFailure(request, env);
     return json({ error: "Email or password is incorrect." }, 401);
@@ -131,6 +137,7 @@ export async function loginAdmin(request: Request, env: AdminEnv): Promise<Respo
   const inserted = await env.DB.prepare("INSERT INTO admin_sessions (id, admin_email, token_hash, csrf_token, expires_at) VALUES (?, ?, ?, ?, ?)").bind(id, configuredEmail, await sha256(token), csrf, expires).run();
   if (!inserted.success) return json({ error: "Could not create an administrator session." }, 503);
   await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(await clientKey(request, env.ADMIN_SESSION_SECRET)).run();
+  await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(new Date().toISOString()).run();
   return new Response(JSON.stringify({ authenticated: true, email: configuredEmail, csrfToken: csrf, expiresAt: expires }), {
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": setCookie("sg_admin_session", token, 8 * 60 * 60, true) }
   });
