@@ -5,11 +5,6 @@ const email = "moderator@example.test";
 const sessionToken = "opaque-test-session-token";
 const csrfToken = "csrf-test-token";
 
-async function tokenHash(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}
-
 function makeDatabase(options: { authenticated?: boolean; changes?: number } = {}) {
   const statements: Array<{ query: string; values: unknown[] }> = [];
   const batch = vi.fn(async () => [
