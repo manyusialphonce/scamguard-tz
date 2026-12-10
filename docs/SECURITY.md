@@ -10,10 +10,11 @@
 - Report submissions require Cloudflare Turnstile verification.
 - Reports are stored privately with status `pending`; submission does not publish a threat alert.
 - The API validates category, channel, description length, origin and content type.
-- The rate-limit subject is an HMAC of the Cloudflare client IP using a server-side secret; raw IP addresses are not stored.
+- The report rate-limit subject is an HMAC of the Cloudflare client IP using a server-side secret; raw IP addresses are not stored.
+- The optional scanner API rate limit also requires a KV binding named `RATE_LIMIT` and secret `SCAN_RATE_LIMIT_SECRET`; without both, scanner API rate limiting is disabled.
 - SQL statements use bound parameters.
 - If D1 or required secrets are absent, report submission fails closed with a service-unavailable response.
-- Keep `TURNSTILE_SECRET_KEY` and `REPORT_RATE_LIMIT_SECRET` in Cloudflare secrets, never in Git.
+- Keep `TURNSTILE_SECRET_KEY`, `REPORT_RATE_LIMIT_SECRET` and `SCAN_RATE_LIMIT_SECRET` in Cloudflare secrets, never in Git.
 
 ## Threat intelligence
 - Public API output is restricted to records with `status = 'published'` and a non-null publication timestamp.
