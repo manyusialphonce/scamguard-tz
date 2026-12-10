@@ -13,7 +13,7 @@ Returns the public Cloudflare Turnstile site key:
 The site key is public configuration, not a secret.
 
 ## POST /api/analyze
-Runs the shared deterministic URL or message analyzer. Submitted URLs are parsed only; the destination is never fetched.
+Runs the shared deterministic URL or message analyzer. The public scanner performs URL and message analysis locally by default. It calls this endpoint only when the user explicitly opts into the Google Web Risk check. Submitted destinations are never fetched by SCAMGUARD.
 
 Request:
 ```json
