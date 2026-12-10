@@ -15,18 +15,21 @@ function go(path:string){if(window.location.pathname!==path){window.history.push
 function Link({to,children,className=""}:{to:string;children:React.ReactNode;className?:string}){return <a href={to} className={className} onClick={e=>{e.preventDefault();go(to);}}>{children}</a>}
 function Shell({children,path,lang,setLang,user}:{children:React.ReactNode;path:string;lang:Lang;setLang:(v:Lang)=>void;user:UserProfile|null}){
  const [menu,setMenu]=useState(false);
- const main=routes.filter(r=>r.group==="main");
- const nav=(items:Route[])=>items.map(r=><Link key={r.path} to={r.path} className={path===r.path?"side-link active":"side-link"}><r.icon size={16}/>{r.label}</Link>);
- return <div className="app-shell"><header className="site-header"><div className="container nav-wrap"><Link to="/" className="brand"><span className="brand-mark"><ShieldCheck size={22}/></span><span>SCAMGUARD <b>TZ</b><small>DIGITAL SAFETY</small></span></Link><button className="menu-btn" aria-label="Toggle navigation" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button><nav className={menu?"top-nav open":"top-nav"}>{main.slice(0,6).map(r=><Link key={r.path} to={r.path} className={path===r.path?"top-link active":"top-link"}>{r.label}</Link>)}</nav><div className="nav-actions"><button className="lang-btn" onClick={()=>setLang(lang==="en"?"sw":"en")}><Globe2 size={14}/>{lang==="en"?"SW":"EN"}</button><Link to={user?"/dashboard":"/login"} className="nav-account">{user?"My account":"Sign in"}</Link>{!user&&<Link to="/register" className="nav-account nav-register">Create account</Link>}<Link to="/scan" className="nav-cta">Scan now <ArrowUpRight size={15}/></Link></div></div></header>
- <div className="app-layout"><aside className={menu?"sidebar mobile-open":"sidebar"}><div className="sidebar-label">EXPLORE</div>{nav(main)}<div className="sidebar-note"><ShieldCheck size={17}/><b>Think before you trust.</b><span>Verify suspicious requests through official channels.</span></div></aside><main className="page-content">{children}</main></div>
- <footer className="site-footer"><div className="container footer-grid"><div><Link to="/" className="brand"><span className="brand-mark"><ShieldCheck size={21}/></span><span>SCAMGUARD <b>TZ</b><small>DIGITAL SAFETY</small></span></Link><p>Digital safety and scam awareness, designed with Tanzania in mind.</p></div><div><b>Explore</b>{main.slice(1,6).map(r=><Link key={r.path} to={r.path}>{r.label}</Link>)}</div><div><b>Information</b><Link to="/resources">Safety resources</Link><Link to="/about">About SCAMGUARD</Link><Link to="/contact">Contact</Link></div><div className="footer-bottom"><span>© {new Date().getFullYear()} SCAMGUARD TZ. Independent digital-safety project.</span><span>Designed &amp; Developed by <strong>Manyusi Technologies Limited</strong></span></div></div></footer></div>
+ const workspace=path.startsWith("/dashboard")||path.startsWith("/admin");
+ const navItems=path.startsWith("/admin")?routes.filter(r=>r.group==="admin"):path.startsWith("/dashboard")?routes.filter(r=>r.group==="account"):routes.filter(r=>r.group==="main").slice(0,6);
+ const nav=navItems.map(r=><Link key={r.path} to={r.path} className={path===r.path?"top-link active":"top-link"}>{r.label}</Link>);
+ return <div className={workspace?"app-shell workspace-shell":"app-shell"}>
+  <header className="site-header"><div className="container nav-wrap"><Link to="/" className="brand"><span className="brand-mark"><ShieldCheck size={22}/></span><span>SCAMGUARD <b>TZ</b><small>DIGITAL SAFETY</small></span></Link><button className="menu-btn" aria-label="Toggle navigation" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button><nav className={menu?"top-nav open":"top-nav"}>{nav}</nav><div className="nav-actions"><button className="lang-btn" onClick={()=>setLang(lang==="en"?"sw":"en")}><Globe2 size={14}/>{lang==="en"?"SW":"EN"}</button>{!workspace&&<Link to={user?"/dashboard":"/login"} className="nav-account">{user?"My account":"Sign in"}</Link>}{!workspace&&!user&&<Link to="/register" className="nav-account nav-register">Create account</Link>}{!workspace&&<Link to="/scan" className="nav-cta">Scan now <ArrowUpRight size={15}/></Link>}</div></div></header>
+  <main className="page-content">{children}</main>
+  {!workspace&&<footer className="site-footer"><div className="container footer-grid"><div><Link to="/" className="brand"><span className="brand-mark"><ShieldCheck size={21}/></span><span>SCAMGUARD <b>TZ</b><small>DIGITAL SAFETY</small></span></Link><p>Digital safety and scam awareness, designed with Tanzania in mind.</p></div><div><b>Explore</b>{routes.filter(r=>r.group==="main").slice(1,6).map(r=><Link key={r.path} to={r.path}>{r.label}</Link>)}</div><div><b>Information</b><Link to="/resources">Safety resources</Link><Link to="/about">About SCAMGUARD</Link><Link to="/contact">Contact</Link></div><div className="footer-bottom"><span>© {new Date().getFullYear()} SCAMGUARD TZ. Independent digital-safety project.</span><span>Designed &amp; Developed by <strong>Manyusi Technologies Limited</strong></span></div></div></footer>}
+ </div>
 }
 function PageHead({eyebrow,title,sub}:{eyebrow:string;title:string;sub:string}){return <div className="page-head"><span className="kicker">{eyebrow}</span><h1>{title}</h1><p>{sub}</p></div>}
 function Home(){return <><section className="home-hero"><div className="hero-copy"><span className="kicker">TANZANIA DIGITAL SAFETY PLATFORM</span><h1>Pause before<br/><em>you trust.</em></h1><p>Understand suspicious links, report scam attempts and build safer digital habits with a platform designed for everyday online life in Tanzania.</p><div className="hero-actions"><Link to="/scan" className="primary-btn"><ScanLine size={17}/> Check a link <ArrowUpRight size={16}/></Link><Link to="/learn" className="text-link">Explore learning <ChevronRight size={16}/></Link></div><div className="trust-row"><span><LockKeyhole size={14}/> Private local scan</span><span><ShieldCheck size={14}/> Safety education</span><span><Globe2 size={14}/> Tanzania-focused</span></div></div><div className="hero-visual"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="shield-core"><ShieldCheck size={76}/><span>STAY<br/>ALERT</span></div><div className="float-card card-top"><CheckCircle2 size={17}/><div><b>Think first</b><small>Verify the source</small></div></div><div className="float-card card-bottom"><AlertTriangle size={17}/><div><b>Spot the signs</b><small>Pause suspicious requests</small></div></div></div></section><section className="home-section"><div className="section-title"><span className="kicker">PLATFORM MODULES</span><h2>One place for safer digital decisions.</h2></div><div className="module-grid">{routes.filter(r=>["/scan","/report-scam","/threats","/intelligence","/learn","/resources"].includes(r.path)).map(r=><Link key={r.path} to={r.path} className="module-card"><r.icon size={22}/><h3>{r.label}</h3><p>{moduleDescription(r.path)}</p><span>Open module <ArrowUpRight size={14}/></span></Link>)}</div></section></>}
 function moduleDescription(path:string){return ({"/scan":"Inspect a suspicious URL or message using transparent local checks.","/report-scam":"Prepare a structured report about a suspected scam attempt.","/threats":"Review verified public warnings when trusted threat data is connected.","/intelligence":"Understand threat patterns and intelligence sources without fabricated statistics.","/learn":"Build practical knowledge through guided digital-safety topics.","/resources":"Find official reporting and account-protection resources."} as Record<string,string>)[path]||""}
 function Scanner(){const [mode,setMode]=useState<"url"|"message">("url"),[value,setValue]=useState(""),[busy,setBusy]=useState(false),[step,setStep]=useState(-1),[result,setResult]=useState<Analysis|null>(null);
  const scan=async()=>{if(!value.trim()||busy)return;setBusy(true);setResult(null);for(let i=0;i<5;i++){setStep(i);await new Promise(r=>setTimeout(r,380));}setResult(mode==="url"?analyzeUrl(value):analyzeMessage(value));setBusy(false);};
- return <><PageHead eyebrow="01 / SCAM DETECTION" title="Check before you click." sub="Inspect a URL or suspicious message. Your input is analysed locally in this browser; the destination is never fetched."/><div className="tool-grid"><section className="panel"><div className="mode-tabs"><button className={mode==="url"?"mode active":"mode"} onClick={()=>{setMode("url");setResult(null);}}><Link2 size={16}/> URL scan</button><button className={mode==="message"?"mode active":"mode"} onClick={()=>{setMode("message");setResult(null);}}><MessageSquareText size={16}/> Message scan</button></div><label className="field-label">{mode==="url"?"WEBSITE ADDRESS":"MESSAGE CONTENT"}</label><textarea value={value} onChange={e=>setValue(e.target.value)} placeholder={mode==="url"?"https://example.com": "Paste suspicious message. Remove personal information first."} maxLength={mode==="url"?2048:5000}/><p className="privacy-note"><LockKeyhole size={14}/> Never enter passwords, PINs or OTPs.</p><button className="primary-btn full" disabled={!value.trim()||busy} onClick={scan}>{busy?<LoaderCircle className="spin"/>:<Search size={16}/>} {busy?"Inspecting…":"Run security check"}</button></section><section className="panel report-panel"><span className="kicker">ANALYSIS REPORT</span>{busy?<div className="stage-list">{["Validate input","Inspect hostname","Check warning indicators","Calculate risk","Prepare report"].map((s,i)=><div className="stage" key={s}><span>{i<step?<CheckCircle2 size={16}/>:i===step?<LoaderCircle className="spin" size={16}/>:i+1}</span>{s}<small>{i<step?"DONE":i===step?"RUNNING":"WAITING"}</small></div>)}</div>:result?<><div className="report-result"><h2>{result.valid?result.level.toUpperCase()+" RISK INDICATORS":"INPUT NEEDS ATTENTION"}</h2><p>{result.summary}</p>{result.valid&&<div className="score">{result.score}<small>/100</small></div>}<h3>Checks performed</h3>{result.checks.map(c=><div className="finding-row" key={c.name}><b>{c.name}</b><span>{c.status}</span><p>{c.detail}</p></div>)}<h3>Findings</h3>{result.findings.length?result.findings.map(f=><div className="finding-row" key={f.title}><b>{f.title}</b><p>{f.detail}</p></div>):<p>No indicators matched the current local rules.</p>}</div></>:<div className="empty-state"><ShieldCheck size={38}/><b>Your report will appear here</b><p>Run a check to see validation, inspection stages, findings and recommendations.</p></div>}<p className="disclaimer">This MVP uses local heuristics only. It does not query live reputation databases. A low score is not proof that something is safe.</p></section></div></>}
+ return <><PageHead eyebrow="01 / SCAM DETECTION" title="Check before you click." sub="Inspect a URL or suspicious message. Link structure is analysed locally; the destination website is not opened or contacted."/><div className="tool-grid"><section className="panel"><div className="mode-tabs"><button className={mode==="url"?"mode active":"mode"} onClick={()=>{setMode("url");setResult(null);}}><Link2 size={16}/> URL scan</button><button className={mode==="message"?"mode active":"mode"} onClick={()=>{setMode("message");setResult(null);}}><MessageSquareText size={16}/> Message scan</button></div><label className="field-label">{mode==="url"?"WEBSITE ADDRESS":"MESSAGE CONTENT"}</label><textarea value={value} onChange={e=>setValue(e.target.value)} placeholder={mode==="url"?"https://example.com": "Paste suspicious message. Remove personal information first."} maxLength={mode==="url"?2048:5000}/><p className="privacy-note"><LockKeyhole size={14}/> Never enter passwords, PINs or OTPs.</p><button className="primary-btn full" disabled={!value.trim()||busy} onClick={scan}>{busy?<LoaderCircle className="spin"/>:<Search size={16}/>} {busy?"Inspecting…":"Run security check"}</button></section><section className="panel report-panel"><span className="kicker">ANALYSIS REPORT</span>{busy?<div className="stage-list">{["Validate input","Inspect hostname","Check warning indicators","Calculate risk","Prepare report"].map((s,i)=><div className="stage" key={s}><span>{i<step?<CheckCircle2 size={16}/>:i===step?<LoaderCircle className="spin" size={16}/>:i+1}</span>{s}<small>{i<step?"DONE":i===step?"RUNNING":"WAITING"}</small></div>)}</div>:result?<><div className="report-result"><h2>{result.valid?result.level.toUpperCase()+" RISK INDICATORS":"INPUT NEEDS ATTENTION"}</h2><p>{result.summary}</p>{result.valid&&<div className="score">{result.score}<small>/100</small></div>}{result.urlDetails&&<div className="url-details"><h3>LINK INFORMATION</h3><div className="url-detail-grid"><div><span>HOSTNAME</span><b>{result.urlDetails.hostname}</b></div><div><span>PROTOCOL</span><b>{result.urlDetails.protocol}</b></div><div><span>PORT</span><b>{result.urlDetails.port}</b></div><div><span>PATH</span><b>{result.urlDetails.path}</b></div><div><span>POSSIBLE SERVICE</span><b>{result.urlDetails.serviceCategory}</b></div><div><span>QUERY PARAMETERS</span><b>{result.urlDetails.queryKeys.length?result.urlDetails.queryKeys.join(", "):"None detected"}</b></div></div><p className="url-detail-note">{result.urlDetails.categoryBasis} {result.urlDetails.hasFragment?"The URL also contains a fragment identifier.":""}</p></div>}<h3>Checks performed</h3>{result.checks.map(c=><div className="finding-row" key={c.name}><b>{c.name}</b><span>{c.status}</span><p>{c.detail}</p></div>)}<h3>Findings</h3>{result.findings.length?result.findings.map(f=><div className="finding-row" key={f.title}><b>{f.title}</b><p>{f.detail}</p></div>):<p>No indicators matched the current local rules.</p>}</div></>:<div className="empty-state"><ShieldCheck size={38}/><b>Your report will appear here</b><p>Run a check to see link information, risk indicators, inspection stages and recommendations.</p></div>}<p className="disclaimer">This MVP uses local URL analysis only. It does not visit the website, follow redirects, inspect page content, or query live reputation/domain-age databases. Service category is an estimate based on the hostname, not a verified description of the page. A low score is not proof that a website is safe.</p></section></div></>}
 function ReportForm(){
  const [kind,setKind]=useState("mobile_money_payment");
  const [channel,setChannel]=useState("sms");
@@ -131,7 +134,7 @@ function ThreatsPage(){
  </>;
 }
 type ModerationReport = {id:string;reference_code:string;category:string;channel:string;description:string;region:string|null;status:string;created_at:string;published_threat_id:string|null;published_threat_status:string|null};
-function AdminModeration(){
+function AdminModeration({onSignedOut}:{onSignedOut:()=>void}){
  const [items,setItems]=useState<ModerationReport[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -165,7 +168,13 @@ function AdminModeration(){
   return ()=>{active=false;};
  },[load]);
  const signOut=async()=>{
-  try{await fetch("/api/admin/session",{method:"DELETE",credentials:"same-origin",headers:{"X-CSRF-Token":csrfToken,Accept:"application/json"}});}finally{setAuthenticated(false);setCsrfToken("");setItems([]);setSelected(null);}
+  try{
+   const response=await fetch("/api/admin/session",{method:"DELETE",credentials:"same-origin",headers:{"X-CSRF-Token":csrfToken,Accept:"application/json"}});
+   if(!response.ok)throw new Error("Could not revoke the administrator session safely.");
+   setAuthenticated(false);setCsrfToken("");setItems([]);setSelected(null);
+   onSignedOut();
+   go("/");
+  }catch(e){setError(e instanceof Error?e.message:"Could not sign out safely.");}
  };
  const act=async(payload:Record<string,string>)=>{
   if(busy)return;
@@ -200,13 +209,21 @@ function AdminModeration(){
  </>;
 }
 
-function GenericPage({path}:{path:string}){if(path==="/intelligence")return <><PageHead eyebrow="THREAT RESEARCH" title="Threat intelligence." sub="Transparent intelligence requires trusted sources, provenance, timestamps and review."/><div className="module-grid"><article className="module-card"><Activity/><h3>Source monitoring</h3><p>External threat feeds are not connected yet.</p></article><article className="module-card"><BarChart3/><h3>Trend analysis</h3><p>Analytics will appear when verified reports and data pipelines exist.</p></article><article className="module-card"><ClipboardList/><h3>Evidence and review</h3><p>Threat claims must be traceable to reviewed evidence.</p></article></div></>;if(path==="/resources")return <><PageHead eyebrow="HELPFUL LINKS" title="Safety resources." sub="Use official channels to verify, report and secure your accounts."/><div className="resource-list"><a href="https://www.tcra.go.tz/" target="_blank" rel="noreferrer">Tanzania Communications Regulatory Authority <ArrowUpRight/></a><a href="https://www.bot.go.tz/" target="_blank" rel="noreferrer">Bank of Tanzania <ArrowUpRight/></a><a href="https://www.polisi.go.tz/" target="_blank" rel="noreferrer">Tanzania Police Force <ArrowUpRight/></a></div></>;if(path==="/about")return <><PageHead eyebrow="ABOUT THE PROJECT" title="Safer digital decisions for everyone." sub="SCAMGUARD TZ is an independent digital-safety project focused on scam awareness, transparent checks and practical education in Tanzania."/><div className="panel"><h2>Our principles</h2><ul><li>Never invent threat statistics or confirmed incidents.</li><li>Explain what a scan checks and what it cannot establish.</li><li>Protect sensitive information and minimise data collection.</li><li>Encourage verification through official channels.</li></ul></div></>;if(path==="/contact")return <><PageHead eyebrow="GET IN TOUCH" title="Contact SCAMGUARD TZ." sub="For project questions and collaboration enquiries."/><div className="panel"><p>Contact details will be published here when an official support channel is configured.</p><p>Do not send passwords, PINs, OTPs or sensitive financial information.</p></div></>;if(path==="/admin"||path==="/admin/reports")return <AdminModeration/>;if(path.startsWith("/admin")||path.startsWith("/dashboard"))return <><PageHead eyebrow="RESTRICTED AREA" title="Account access required." sub="This workspace is not part of the public SCAMGUARD TZ experience."/><div className="notice"><LockKeyhole/><div><b>Private workspace — access disabled</b><p>User accounts, dashboard access and the remaining administration modules are not implemented yet. The report moderation console requires administrator sign-in.</p><Link to="/" className="secondary-btn">Return to public home</Link></div></div></>;return <><PageHead eyebrow="SCAMGUARD TZ" title="Page not found." sub="The requested page does not exist."/><Link to="/" className="primary-btn">Return home</Link></>}
+function GenericPage({path,onSignedOut}:{path:string;onSignedOut:()=>void}){if(path==="/intelligence")return <><PageHead eyebrow="THREAT RESEARCH" title="Threat intelligence." sub="Transparent intelligence requires trusted sources, provenance, timestamps and review."/><div className="module-grid"><article className="module-card"><Activity/><h3>Source monitoring</h3><p>External threat feeds are not connected yet.</p></article><article className="module-card"><BarChart3/><h3>Trend analysis</h3><p>Analytics will appear when verified reports and data pipelines exist.</p></article><article className="module-card"><ClipboardList/><h3>Evidence and review</h3><p>Threat claims must be traceable to reviewed evidence.</p></article></div></>;if(path==="/resources")return <><PageHead eyebrow="HELPFUL LINKS" title="Safety resources." sub="Use official channels to verify, report and secure your accounts."/><div className="resource-list"><a href="https://www.tcra.go.tz/" target="_blank" rel="noreferrer">Tanzania Communications Regulatory Authority <ArrowUpRight/></a><a href="https://www.bot.go.tz/" target="_blank" rel="noreferrer">Bank of Tanzania <ArrowUpRight/></a><a href="https://www.polisi.go.tz/" target="_blank" rel="noreferrer">Tanzania Police Force <ArrowUpRight/></a></div></>;if(path==="/about")return <><PageHead eyebrow="ABOUT THE PROJECT" title="Safer digital decisions for everyone." sub="SCAMGUARD TZ is an independent digital-safety project focused on scam awareness, transparent checks and practical education in Tanzania."/><div className="panel"><h2>Our principles</h2><ul><li>Never invent threat statistics or confirmed incidents.</li><li>Explain what a scan checks and what it cannot establish.</li><li>Protect sensitive information and minimise data collection.</li><li>Encourage verification through official channels.</li></ul></div></>;if(path==="/contact")return <><PageHead eyebrow="GET IN TOUCH" title="Contact SCAMGUARD TZ." sub="For project questions and collaboration enquiries."/><div className="panel"><p>Contact details will be published here when an official support channel is configured.</p><p>Do not send passwords, PINs, OTPs or sensitive financial information.</p></div></>;if(path==="/admin"||path==="/admin/reports")return <AdminModeration onSignedOut={onSignedOut}/>;if(path.startsWith("/admin")||path.startsWith("/dashboard"))return <><PageHead eyebrow="RESTRICTED AREA" title="Account access required." sub="This workspace is not part of the public SCAMGUARD TZ experience."/><div className="notice"><LockKeyhole/><div><b>Private workspace — access disabled</b><p>User accounts, dashboard access and the remaining administration modules are not implemented yet. The report moderation console requires administrator sign-in.</p><Link to="/" className="secondary-btn">Return to public home</Link></div></div></>;return <><PageHead eyebrow="SCAMGUARD TZ" title="Page not found." sub="The requested page does not exist."/><Link to="/" className="primary-btn">Return home</Link></>}
 export default function App(){
  const [path,setPath]=useState(window.location.pathname);
  const [lang,setLang]=useState<Lang>("en");
  const [user,setUser]=useState<UserProfile|null>(null);
- const handleAuthenticated=useCallback((profile:UserProfile|null)=>setUser(profile),[]);
- const handleSignedOut=useCallback(()=>setUser(null),[]);
+ const [authRole,setAuthRole]=useState<"admin"|"user"|null>(null);
+ const [authReady,setAuthReady]=useState(false);
+ const handleAuthenticated=useCallback((profile:UserProfile|null)=>{
+  setUser(profile);
+  setAuthRole(profile?"user":"admin");
+ },[]);
+ const handleSignedOut=useCallback(()=>{
+  setUser(null);
+  setAuthRole(null);
+ },[]);
  useEffect(()=>{
   const update=()=>setPath(window.location.pathname);
   window.addEventListener("popstate",update);
@@ -215,12 +232,42 @@ export default function App(){
  useEffect(()=>{
   let active=true;
   fetch("/api/auth/session",{credentials:"same-origin",headers:{Accept:"application/json"}})
-   .then(async response=>{const data=await response.json() as {authenticated?:boolean;user?:UserProfile};if(active&&response.ok&&data.authenticated&&data.user)setUser(data.user);})
-   .catch(()=>undefined);
+   .then(async response=>{
+    const data=await response.json() as {authenticated?:boolean;role?:"admin"|"user";redirectTo?:string;user?:UserProfile};
+    if(!active||!response.ok||!data.authenticated||!data.role)return;
+    setAuthRole(data.role);
+    if(data.role==="user"&&data.user)setUser(data.user);
+    const currentPath=window.location.pathname;
+    if(currentPath==="/"||currentPath==="/login"||currentPath==="/register"){
+     go(data.redirectTo||(data.role==="admin"?"/admin":"/dashboard"));
+    }
+   })
+   .catch(()=>undefined)
+   .finally(()=>{if(active)setAuthReady(true);});
   return()=>{active=false;};
  },[]);
+ useEffect(()=>{
+  if(!authReady)return;
+  if(authRole&&(path==="/"||path==="/login"||path==="/register")){
+   go(authRole==="admin"?"/admin":"/dashboard");
+   return;
+  }
+  if(authRole==="user"&&path.startsWith("/admin")){
+   go("/dashboard");
+   return;
+  }
+  if(authRole==="admin"&&path.startsWith("/dashboard")){
+   go("/admin");
+   return;
+  }
+  if(!authRole&&path.startsWith("/dashboard")){
+   go("/login");
+  }
+ },[authReady,authRole,path]);
  let page;
- if(path==="/")page=<Home/>;
+ if(path==="/"&&!authReady)page=<section className="auth-loading"><LoaderCircle className="spin"/><span>Checking your session…</span></section>;
+ else if(path==="/"&&authRole)page=<section className="auth-loading"><LoaderCircle className="spin"/><span>Opening your workspace…</span></section>;
+ else if(path==="/")page=<Home/>;
  else if(path==="/scan")page=<Scanner/>;
  else if(path==="/report-scam")page=<ReportForm/>;
  else if(path==="/learn")page=<Learning/>;
@@ -228,6 +275,6 @@ export default function App(){
  else if(path==="/login")page=<UserAuthPage key="login" mode="login" onAuthenticated={handleAuthenticated}/>;
  else if(path==="/register")page=<UserAuthPage key="register" mode="register" onAuthenticated={handleAuthenticated}/>;
  else if(path==="/dashboard"||path.startsWith("/dashboard/"))page=<UserDashboard user={user} onSignedOut={handleSignedOut}/>;
- else page=<GenericPage path={path}/>;
+ else page=<GenericPage path={path} onSignedOut={handleSignedOut}/>;
  return <Shell path={path} lang={lang} setLang={setLang} user={user}>{page}</Shell>;
 }
