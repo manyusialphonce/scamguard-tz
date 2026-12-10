@@ -18,7 +18,7 @@ function navigate(path: string) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "register"; onAuthenticated: (user: UserProfile) => void }) {
+export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "register"; onAuthenticated: (user: UserProfile | null) => void }) {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +34,7 @@ export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "regis
       .then(async response => {
         const data = await response.json() as SessionResponse;
         if (active && response.ok && data.authenticated) {
-          if (data.role === "admin") navigate("/admin");
+          if (data.role === "admin") { onAuthenticated(null); navigate("/admin"); }
           else if (data.user) { onAuthenticated(data.user); navigate("/dashboard"); }
         }
       })
@@ -67,6 +67,7 @@ export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "regis
       setPassword("");
       setConfirmation("");
       if (data.role === "admin") {
+        onAuthenticated(null);
         navigate("/admin");
         return;
       }
