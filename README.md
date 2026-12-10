@@ -1,53 +1,68 @@
 # SCAMGUARD TZ
 ### Think before you click. Stay one step ahead.
 
-SCAMGUARD TZ is a Tanzania-focused digital safety MVP that helps people assess suspicious links and scam messages, learn common fraud patterns, and report emerging threats responsibly.
+SCAMGUARD TZ is an independent, Tanzania-focused digital-safety platform for inspecting suspicious links and messages, submitting scam reports for review, viewing reviewed public threat notices, and learning safer online habits.
 
-> **Important:** Results are automated risk indicators, not proof that a link or message is safe or malicious. Never share passwords, PINs, OTPs, full card numbers, or private account details.
+> **Important:** Scanner scores are heuristic indicators, not proof that a link or message is safe or malicious. Never share passwords, PINs, OTPs, recovery codes or full financial identifiers.
 
-## MVP capabilities
-- URL risk inspection without visiting or fetching submitted URLs (SSRF-safe by design).
-- Scam-message analysis using transparent, deterministic indicators.
-- Swahili and English interface, responsive mobile-first UI.
-- Local educational guidance for common Tanzania-relevant scam patterns.
-- Cloudflare Pages Functions API with strict input limits, security headers and basic abuse throttling.
-- No paid AI dependency and no secrets required for the core MVP.
+## Current capabilities
+- URL and scam-message analysis using deterministic local rules.
+- URL inspection never fetches the submitted destination.
+- Route-based responsive frontend.
+- Cloudflare Pages Functions REST API.
+- D1 schema for private scam reports and reviewed threat intelligence.
+- Report submission API with Turnstile verification and server-side validation (requires Cloudflare resources to be configured).
+- Public threat API returns only reviewed/published records.
+- API readiness endpoint reports whether D1 is connected.
 
-## Stack
-- React + TypeScript + Vite
-- Tailwind CSS
-- Cloudflare Pages + Pages Functions (Workers runtime)
-- Vitest + ESLint
-- Optional Supabase integration is intentionally not required for core scanning.
+## Technology
+- React 18, TypeScript, Vite
+- Cloudflare Pages + Pages Functions
+- Cloudflare D1 (relational persistence)
+- Cloudflare Turnstile (report abuse prevention)
+- Optional Cloudflare KV can be added for additional edge rate limiting
+- Vitest and ESLint
 
-## Run locally
+## Local development
 ```bash
 npm install
 npm run dev
 ```
 
-## Test and build
+## Verification
 ```bash
 npm test
 npm run lint
 npm run build
 ```
 
-## Deploy to Cloudflare Pages (Free)
-1. Import this GitHub repository in Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git.
-2. Select `main` branch.
-3. Build command: `npm run build`
-4. Build output directory: `dist`
-5. Framework preset: Vite (or None).
-6. Deploy. No environment variables are required for core functionality.
+## Cloudflare deployment
+The Pages project uses:
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Production domain: `scamguard-tz.pages.dev`
 
-Cloudflare Pages Free currently allows up to 500 builds/month; Pages Functions use Workers Free limits (100,000 requests/day, 10 ms CPU per invocation). Check current provider limits before production launch.
+Before report submission can work in production, follow [Cloudflare setup](docs/CLOUDFLARE_SETUP.md):
+1. Create D1 database `scamguard-tz-db`.
+2. Bind it to Pages using variable name `DB` and add its database ID to the Wrangler configuration.
+3. Apply `migrations/0001_initial_schema.sql`.
+4. Configure `TURNSTILE_SITE_KEY` as a Pages variable.
+5. Configure `TURNSTILE_SECRET_KEY` and `REPORT_RATE_LIMIT_SECRET` as Pages secrets.
+6. Redeploy and verify `/api/health`.
 
-## Security model
-- URL scanning parses the URL locally and never makes outbound requests to the submitted destination.
-- The API accepts only JSON, limits payload sizes, validates fields, and returns generic errors.
-- Detection is heuristic and explainable; it does not claim real-time reputation intelligence.
-- Do not submit sensitive personal data. Community reporting, accounts, and admin moderation require a separately configured and security-reviewed data service before public launch.
+Do not put secret values in GitHub or source code.
 
-## Project status
-MVP implementation. Do not represent this tool as an official government, bank, telecom, or law-enforcement service.
+## API routes
+| Route | Method | Purpose |
+|---|---|---|
+| `/api/health` | GET | API and D1 readiness |
+| `/api/config` | GET | Public Turnstile site-key configuration |
+| `/api/reports` | POST | Submit a private pending scam report |
+| `/api/threats` | GET | Read reviewed and published threat notices |
+| `/api/analyze` | POST | Legacy heuristic API; frontend scanner currently analyses locally |
+
+## Product status
+This is an actively developed MVP. User authentication, email verification, persistent user dashboards, admin moderation workflows, learning quizzes/progress, and full localization are not yet complete. Admin routes are not secure administrative interfaces yet. Do not represent the platform as an official government, bank, telecom or law-enforcement service.
+
+## Security
+See [Security notes](docs/SECURITY.md), [Backend architecture](docs/ARCHITECTURE.md), and [Audit report](docs/AUDIT-2026-12-10.md).
