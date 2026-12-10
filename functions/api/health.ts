@@ -1,0 +1,1 @@
+export const onRequest: PagesFunction = () => Response.json({status:"ok",service:"SCAMGUARD TZ API",version:"1.0.0"},{headers:{"Cache-Control":"no-store"}});
