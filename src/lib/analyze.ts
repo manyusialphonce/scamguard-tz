@@ -45,7 +45,6 @@ export function analyzeUrl(input: string): Analysis {
   if (host.length > 55) add("Unusually long hostname", "A long hostname can obscure the organisation's real domain. Compare it with the organisation's official address.", 15, "domain");
   const hostLabels = host.split(".");
   if (hostLabels.length >= 2 && suspiciousTerms.some(term => hostLabels.slice(0, -1).join(".").includes(term))) add("Sensitive-action wording in hostname", "The hostname includes wording commonly used in login, verification or account messages. Such wording does not establish legitimacy.", 15, "deception");
-  if (/[\u0000-\u0020]/.test(raw)) add("Whitespace or control characters", "The supplied address contains whitespace or control characters. Check for accidental copy/paste changes.", 10, "content");
   const params = [...url.searchParams.keys()].map(k => k.toLowerCase());
   if (params.some(k => ["token", "session", "password", "otp", "code", "auth"].includes(k))) add("Sensitive-looking query parameter", "The URL contains a parameter name associated with credentials or session data. Avoid sharing the full URL publicly.", 15, "content");
   if (findings.length === 0) checks.push({ name: "Known URL indicators", status: "passed", detail: "No indicators in this scanner's current local rule set were detected." });
