@@ -1,5 +1,80 @@
-export type RiskLevel="low"|"medium"|"high"; export type Finding={title:string;detail:string;weight:number}; export type Analysis={level:RiskLevel;score:number;findings:Finding[];summary:string};
-const words=["verify","urgent","suspended","claim","winner","prize","payment","password","otp","pin","account","confirm","limited time","act now","m-pesa","mpesa","airtel money","tigopesa","mixx","halopesa","crdb","nmb","bank"];
-const shorteners=new Set(["bit.ly","tinyurl.com","t.co","cutt.ly","is.gd","shorturl.at","rb.gy"]);
-export function analyzeMessage(input:string):Analysis{const text=input.trim().toLowerCase(),findings:Finding[]=[];if(!text)return{level:"low",score:0,findings,summary:"Enter a message to inspect."};const matched=words.filter(w=>text.includes(w));if(matched.length)findings.push({title:"High-pressure or sensitive-action language",detail:`Detected terms: ${matched.slice(0,6).join(", ")}. Scammers often create urgency or request account actions.`,weight:Math.min(30,10+matched.length*4)});if(/\b(otp|one.time.password|pin|password|passcode)\b/i.test(text))findings.push({title:"Requests confidential credentials",detail:"Legitimate support should never ask you to disclose your OTP, PIN, or password in a message.",weight:35});if(/https?:\/\/|www\./i.test(text))findings.push({title:"Contains a web link",detail:"Unexpected links can lead to imitation login pages or malicious downloads.",weight:20});if(/\b(send|pay|tuma|lipa|transfer)\b.{0,55}\b(now|immediately|haraka|leo|within)\b/i.test(text))findings.push({title:"Urgent payment language",detail:"Pressure to transfer money quickly is a common social-engineering pattern.",weight:20});const score=Math.min(100,findings.reduce((s,f)=>s+f.weight,0)),level=score>=55?"high":score>=25?"medium":"low";return{level,score,findings,summary:level==="high"?"Several strong scam indicators were found.":level==="medium"?"Some warning signs deserve a closer look.":"Few common warning signs were detected. This does not prove the message is safe."};}
-export function analyzeUrl(input:string):Analysis{const findings:Finding[]=[];let u:URL;try{u=new URL(input.trim());}catch{return{level:"high",score:70,findings:[{title:"Invalid URL format",detail:"Enter a complete address such as https://example.com.",weight:70}],summary:"This address could not be parsed."};}if(!["http:","https:"].includes(u.protocol))findings.push({title:"Unsupported protocol",detail:"Only standard HTTP and HTTPS addresses should be assessed.",weight:45});if(u.protocol!=="https:")findings.push({title:"No HTTPS encryption",detail:"The address does not use HTTPS. Avoid entering personal or payment details.",weight:20});if(u.username||u.password)findings.push({title:"Embedded login details",detail:"The address contains credentials before the hostname.",weight:40});const h=u.hostname.toLowerCase();if(h.split(".").some(p=>p.startsWith("xn--")))findings.push({title:"Internationalized domain",detail:"Punycode domains can imitate familiar names. Check spelling carefully.",weight:25});if(/^\d{1,3}(\.\d{1,3}){3}$/.test(h))findings.push({title:"IP address used as host",detail:"A raw IP address is unusual for public consumer services.",weight:25});if(shorteners.has(h))findings.push({title:"Shortened link",detail:"The final destination is hidden. Verify it independently.",weight:25});if(h.split(".").length>4)findings.push({title:"Unusually nested hostname",detail:"Many subdomains can make a deceptive address harder to read.",weight:15});if(h.length>55)findings.push({title:"Unusually long hostname",detail:"Long hostnames can obscure the domain identity.",weight:15});if(/secure-|verify-|login-/.test(h))findings.push({title:"Sensitive-action wording in hostname",detail:"Words such as login, secure, or verify do not establish legitimacy.",weight:15});const score=Math.min(100,findings.reduce((s,f)=>s+f.weight,0)),level=score>=55?"high":score>=25?"medium":"low";return{level,score,findings,summary:level==="high"?"Multiple technical warning signs were found.":level==="medium"?"Review this address carefully before proceeding.":"Few common URL warning signs were detected. This is not a safety guarantee."};}
+export type RiskLevel = "low" | "medium" | "high";
+export type Finding = { title: string; detail: string; weight: number; category: "domain" | "transport" | "deception" | "content" | "message" };
+export type ScanCheck = { name: string; status: "passed" | "warning" | "info"; detail: string };
+export type Analysis = {
+  level: RiskLevel;
+  score: number;
+  findings: Finding[];
+  checks: ScanCheck[];
+  summary: string;
+  valid: boolean;
+  normalizedUrl?: string;
+  hostname?: string;
+};
+const shorteners = new Set(["bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "shorturl.at", "rb.gy", "rebrand.ly", "ow.ly", "buff.ly"]);
+const suspiciousTerms = ["verify", "secure", "account", "login", "update", "confirm", "wallet", "bonus", "claim", "gift", "support", "billing", "password", "m-pesa", "mpesa", "airtel", "crdb", "nmb"];
+const scoreLevel = (score: number): RiskLevel => score >= 55 ? "high" : score >= 25 ? "medium" : "low";
+const invalidUrl = (detail: string): Analysis => ({
+  level: "low", score: 0, findings: [{ title: "URL could not be validated", detail, weight: 0, category: "domain" }],
+  checks: [{ name: "Input validation", status: "warning", detail }],
+  summary: "No risk score was produced because the input is not a valid HTTP or HTTPS URL. Correct the address and scan again.",
+  valid: false
+});
+export function analyzeUrl(input: string): Analysis {
+  const raw = input.trim();
+  if (!raw) return invalidUrl("Enter a web address to inspect.");
+  if (raw.length > 2048) return invalidUrl("The address is longer than the 2,048-character limit.");
+  let url: URL;
+  try { url = new URL(raw); } catch { return invalidUrl("Enter a complete URL, including https:// or http://."); }
+  if (!["http:", "https:"].includes(url.protocol)) return invalidUrl("Only HTTP and HTTPS web addresses can be analysed.");
+  if (!url.hostname || !url.hostname.includes(".")) return invalidUrl("The address must contain a valid public hostname.");
+  const host = url.hostname.toLowerCase().replace(/\\.$/, "");
+  const findings: Finding[] = [];
+  const checks: ScanCheck[] = [
+    { name: "Input validation", status: "passed", detail: "A complete HTTP/HTTPS URL was parsed successfully." },
+    { name: "Hostname inspection", status: "passed", detail: `Host identified as ${host}.` }
+  ];
+  const add = (title: string, detail: string, weight: number, category: Finding["category"]) => findings.push({ title, detail, weight, category });
+  if (url.protocol !== "https:") add("Connection is not HTTPS", "This address uses HTTP. Data sent to the site may not be encrypted in transit. HTTPS alone also does not prove a site is trustworthy.", 20, "transport");
+  else checks.push({ name: "Transport security", status: "passed", detail: "The URL uses HTTPS. This protects transport but does not verify the operator or legitimacy of the site." });
+  if (url.username || url.password) add("Credentials embedded in URL", "The address contains a username or password before the hostname. Do not open or share it until you understand why.", 40, "deception");
+  if (host.split(".").some(part => part.startsWith("xn--"))) add("Punycode hostname", "The hostname contains an internationalized label. Some look-alike domains use similar characters; inspect the spelling carefully.", 25, "deception");
+  if (shorteners.has(host)) add("Shortened link", "The short URL hides its final destination. Verify the destination through a trusted channel before opening it.", 25, "deception");
+  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host)) add("IP address used as hostname", "The link points directly to an IP address instead of a recognisable domain. This is unusual for many consumer services.", 25, "domain");
+  if (host.split(".").length > 4) add("Deeply nested hostname", "Several subdomain levels can make the actual registered domain harder to recognise. Read the hostname from right to left.", 15, "deception");
+  if (host.length > 55) add("Unusually long hostname", "A long hostname can obscure the organisation's real domain. Compare it with the organisation's official address.", 15, "domain");
+  const hostLabels = host.split(".");
+  if (hostLabels.length >= 2 && suspiciousTerms.some(term => hostLabels.slice(0, -1).join(".").includes(term))) add("Sensitive-action wording in hostname", "The hostname includes wording commonly used in login, verification or account messages. Such wording does not establish legitimacy.", 15, "deception");
+  if (/[\\u0000-\\u0020]/.test(raw)) add("Whitespace or control characters", "The supplied address contains whitespace or control characters. Check for accidental copy/paste changes.", 10, "content");
+  const params = [...url.searchParams.keys()].map(k => k.toLowerCase());
+  if (params.some(k => ["token", "session", "password", "otp", "code", "auth"].includes(k))) add("Sensitive-looking query parameter", "The URL contains a parameter name associated with credentials or session data. Avoid sharing the full URL publicly.", 15, "content");
+  if (findings.length === 0) checks.push({ name: "Known URL indicators", status: "passed", detail: "No indicators in this scanner's current local rule set were detected." });
+  else checks.push({ name: "Indicator inspection", status: "warning", detail: `${findings.length} indicator(s) require review.` });
+  const score = Math.min(100, findings.reduce((total, finding) => total + finding.weight, 0));
+  const level = scoreLevel(score);
+  checks.push({ name: "Risk assessment", status: findings.length ? "warning" : "passed", detail: `Rule-based indicator score: ${score}/100 (${level} risk).` });
+  checks.push({ name: "Report generation", status: "passed", detail: "The local analysis report is ready. No destination website was contacted." });
+  return {
+    level, score, findings, checks, valid: true, normalizedUrl: url.toString(), hostname: host,
+    summary: level === "high" ? "Multiple strong warning indicators were detected. Do not enter credentials or make payments until independently verified." : level === "medium" ? "Some warning indicators were detected. Verify the domain and the request through an official channel before taking action." : "Few indicators from the current rule set were detected. This is not proof that the website is safe."
+  };
+}
+const messageTerms = ["verify", "urgent", "suspended", "claim", "winner", "prize", "payment", "password", "otp", "pin", "account", "confirm", "limited time", "act now", "m-pesa", "mpesa", "airtel money", "tigopesa", "mixx", "halopesa", "crdb", "nmb", "bank"];
+export function analyzeMessage(input: string): Analysis {
+  const text = input.trim().toLowerCase();
+  if (!text) return { level: "low", score: 0, findings: [], checks: [], summary: "Enter a message to inspect.", valid: false };
+  const findings: Finding[] = [];
+  const matched = messageTerms.filter(word => text.includes(word));
+  if (matched.length) findings.push({ title: "Urgency or financial-service language", detail: `Detected terms: ${matched.slice(0, 8).join(", ")}. Scammers may use urgency or familiar financial brands to gain trust.`, weight: Math.min(30, 10 + matched.length * 4), category: "content" });
+  if (/\\b(otp|one[ -]?time password|pin|password|passcode)\\b/i.test(text)) findings.push({ title: "Credential-related request", detail: "Never disclose an OTP, PIN or password to someone who contacts you.", weight: 35, category: "deception" });
+  if (/https?:\\/\\/|www\\./i.test(text)) findings.push({ title: "Contains a web link", detail: "Unexpected links can lead to imitation sign-in pages or harmful downloads. Inspect the link separately.", weight: 20, category: "content" });
+  if (/\\b(send|pay|tuma|lipa|transfer)\\b.{0,55}\\b(now|immediately|haraka|leo|within)\\b/i.test(text)) findings.push({ title: "Urgent payment language", detail: "Pressure to transfer money quickly is a common social-engineering pattern.", weight: 20, category: "deception" });
+  const score = Math.min(100, findings.reduce((sum, finding) => sum + finding.weight, 0));
+  const level = scoreLevel(score);
+  return { level, score, findings, checks: [
+    { name: "Text input inspection", status: "passed", detail: "Message text was processed locally in this browser." },
+    { name: "Pattern matching", status: findings.length ? "warning" : "passed", detail: `${findings.length} warning pattern(s) detected by the current rule set.` },
+    { name: "Risk assessment", status: findings.length ? "warning" : "passed", detail: `Rule-based indicator score: ${score}/100 (${level} risk).` },
+    { name: "Report generation", status: "passed", detail: "The local analysis report is ready. Message content was not uploaded." }
+  ], summary: level === "high" ? "Several strong scam indicators were found. Treat the message as suspicious and verify independently." : level === "medium" ? "Some warning signs deserve a closer look before you respond." : "Few common warning signs were detected. This does not prove the message is safe.", valid: true };
+}
