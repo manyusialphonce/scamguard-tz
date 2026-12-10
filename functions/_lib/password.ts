@@ -1,4 +1,3 @@
-/// <reference path="./node-crypto.d.ts" />
 import { pbkdf2 } from "node:crypto";
 
 export const PASSWORD_ITERATIONS = 210_000;
