@@ -20,15 +20,15 @@ confirm = getpass.getpass("Confirm password: ")
 if password != confirm or len(password) < 12:
     raise SystemExit("Passwords must match and contain at least 12 characters.")
 salt = secrets.token_bytes(16)
-digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 210000, dklen=32)
+digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 100000, dklen=32)
 b64 = lambda value: base64.urlsafe_b64encode(value).decode().rstrip("=")
-print("pbkdf2$210000$" + b64(salt) + "$" + b64(digest))
+print("pbkdf2$100000$" + b64(salt) + "$" + b64(digest))
 PY
 ```
 
 Keep the printed hash private. Do not paste the password or hash into source code, GitHub, an issue, or chat.
 
-The runtime verifies this same `pbkdf2$210000$...` format using Cloudflare Workers `node:crypto` PBKDF2. Do not lower the iteration count to work around Web Crypto limits; this project deliberately uses the Node.js crypto compatibility API.
+Cloudflare Workers currently caps PBKDF2 at 100,000 iterations, including through `node:crypto`; the application uses this supported ceiling. This is a platform-constrained compromise, not the preferred long-term password-hashing configuration. Keep passwords unique and strong, retain strict rate limiting, and plan migration to a managed identity provider or a vetted memory-hard KDF implementation when the runtime supports it.
 
 Generate a separate session-signing/rate-limit secret in Termux:
 

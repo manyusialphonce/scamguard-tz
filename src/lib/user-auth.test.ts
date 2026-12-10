@@ -15,8 +15,8 @@ function encode(value: Uint8Array): string {
 async function makeHash(value: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(value), "PBKDF2", false, ["deriveBits"]);
-  const digest = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 210000 }, key, 256));
-  return `pbkdf2$210000$${encode(salt)}$${encode(digest)}`;
+  const digest = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256));
+  return `pbkdf2$100000$${encode(salt)}$${encode(digest)}`;
 }
 function makeDb(options: { user?: Record<string, unknown> | null; session?: Record<string, unknown> | null; count?: number } = {}) {
   const statements: Array<{ query: string; values: unknown[] }> = [];
@@ -76,7 +76,7 @@ describe("public user registration", () => {
     expect(db.batch).toHaveBeenCalledTimes(1);
     const userInsert = statements.find(item => item.query.includes("INSERT INTO users"));
     expect(userInsert?.values[3]).toBeTypeOf("string");
-    expect((userInsert?.values[3] as string).startsWith("pbkdf2$210000$")).toBe(true);
+    expect((userInsert?.values[3] as string).startsWith("pbkdf2$100000$")).toBe(true);
     expect(statements.some(item => item.query.includes("INSERT INTO rate_limit_events"))).toBe(true);
   });
 
