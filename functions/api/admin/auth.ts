@@ -93,7 +93,7 @@ export async function authenticateAdmin(request: Request, env: AdminEnv): Promis
   const token = cookie(request, "sg_admin_session");
   if (!token || token.length > 100) return null;
   const tokenHash = await sha256(token);
-  const session = await env.DB.prepare("SELECT s.id, s.csrf_token, s.expires_at, u.email FROM admin_sessions s JOIN users u ON u.id = s.admin_user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = 'active' AND u.role IN ('admin','moderator')").bind(tokenHash, new Date().toISOString()).first<SessionRow>();
+  const session = await env.DB.prepare("SELECT id, csrf_token, expires_at, admin_email AS email FROM admin_sessions WHERE token_hash = ? AND expires_at > ?").bind(tokenHash, new Date().toISOString()).first<SessionRow>();
   if (!session) return null;
   return { email: session.email, session };
 }
@@ -121,13 +121,11 @@ export async function loginAdmin(request: Request, env: AdminEnv): Promise<Respo
     await recordFailure(request, env);
     return json({ error: "Email or password is incorrect." }, 401);
   }
-  const user = await env.DB.prepare("SELECT id FROM users WHERE email = ? AND role IN ('admin','moderator') AND status = 'active'").bind(configuredEmail).first<{ id: string }>();
-  if (!user) return json({ error: "The configured administrator account is not provisioned in the database." }, 503);
   const token = randomToken();
   const csrf = randomToken(24);
   const id = crypto.randomUUID();
   const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
-  const inserted = await env.DB.prepare("INSERT INTO admin_sessions (id, admin_user_id, token_hash, csrf_token, expires_at) VALUES (?, ?, ?, ?, ?)").bind(id, user.id, await sha256(token), csrf, expires).run();
+  const inserted = await env.DB.prepare("INSERT INTO admin_sessions (id, admin_email, token_hash, csrf_token, expires_at) VALUES (?, ?, ?, ?, ?)").bind(id, configuredEmail, await sha256(token), csrf, expires).run();
   if (!inserted.success) return json({ error: "Could not create an administrator session." }, 503);
   await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(await clientKey(request, env.ADMIN_SESSION_SECRET)).run();
   return new Response(JSON.stringify({ authenticated: true, email: configuredEmail, csrfToken: csrf, expiresAt: expires }), {
@@ -140,10 +138,10 @@ export async function logoutAdmin(request: Request, env: AdminEnv): Promise<Resp
     await env.DB!.prepare("DELETE FROM admin_sessions WHERE id = ?").bind(auth.session.id).run();
   } else if (cookie(request, "sg_admin_session")) return json({ error: "Invalid session or CSRF token." }, 403);
   return new Response(JSON.stringify({ authenticated: false }), {
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": [setCookie("sg_admin_session", "", 0, true), setCookie("sg_admin_csrf", "", 0, false)].join(", ") }
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": setCookie("sg_admin_session", "", 0, true) }
   });
 }
 export async function sessionStatus(request: Request, env: AdminEnv): Promise<Response> {
   const auth = await authenticateAdmin(request, env);
-  return json(auth ? { authenticated: true, email: auth.email, csrfToken: auth.session.csrf_token, expiresAt: auth.session.expires_at } : { authenticated: false }, auth ? 200 : 200);
+  return json(auth ? { authenticated: true, email: auth.email, csrfToken: auth.session.csrf_token, expiresAt: auth.session.expires_at } : { authenticated: false });
 }
