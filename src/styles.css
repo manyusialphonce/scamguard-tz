@@ -215,3 +215,13 @@
 .workspace-shell .site-header{position:sticky}
 @media(max-width:1050px){.top-nav{gap:10px}.top-link{font-size:9px}.nav-wrap{gap:10px}.nav-actions{gap:7px}}
 @media(max-width:850px){.top-nav{display:none}.top-nav.open{display:flex;position:absolute;top:78px;left:0;right:0;z-index:30;flex-direction:column;align-items:stretch;gap:0;padding:10px 20px 16px;background:#091522;border-bottom:1px solid #ffffff18;max-height:calc(100vh - 78px);overflow:auto}.top-nav.open .top-link{padding:12px 4px;font-size:12px;border-bottom:1px solid #ffffff0c}.nav-wrap .menu-btn{display:flex}.workspace-shell .page-content{min-height:calc(100vh - 68px)}}
+
+/* Structured link information in scanner reports */
+.url-details{margin:22px 0;padding:16px;border:1px solid #72f0c12b;border-radius:10px;background:#0a1927}
+.url-details>h3{margin:0 0 13px;color:#72f0c1;font:9px 'DM Mono';letter-spacing:.14em}
+.url-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.url-detail-grid>div{min-width:0;padding:10px;border:1px solid #ffffff12;border-radius:7px;background:#ffffff04}
+.url-detail-grid span{display:block;margin-bottom:6px;color:#8195a9;font:8px 'DM Mono';letter-spacing:.08em}
+.url-detail-grid b{display:block;color:#e1eaf2;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.url-detail-note{margin:12px 0 0;color:#8fa2b5;font-size:9px;line-height:1.7}
+@media(max-width:520px){.url-details{padding:12px}.url-detail-grid{grid-template-columns:1fr}}
