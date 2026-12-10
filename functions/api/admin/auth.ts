@@ -135,7 +135,7 @@ export async function loginAdmin(request: Request, env: AdminEnv): Promise<Respo
   const csrf = randomToken(24);
   const id = crypto.randomUUID();
   const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
-  const inserted = await env.DB.prepare(undefined).bind(id, configuredEmail, await sha256(token), await sha256(env.ADMIN_PASSWORD_HASH), csrf, expires).run();
+  const inserted = await env.DB.prepare("INSERT INTO admin_sessions (id, admin_email, token_hash, credential_fingerprint, csrf_token, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, configuredEmail, await sha256(token), await sha256(env.ADMIN_PASSWORD_HASH), csrf, expires).run();
   if (!inserted.success) return json({ error: "Could not create an administrator session." }, 503);
   await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(await clientKey(request, env.ADMIN_SESSION_SECRET)).run();
   await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(new Date().toISOString()).run();
