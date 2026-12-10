@@ -148,10 +148,9 @@ function AdminModeration(){
    const data=await response.json() as {items?:ModerationReport[];error?:string};
    if(!response.ok)throw new Error(data.error||"Could not load reports. Confirm Cloudflare Access is configured for /admin/* and /api/admin/*.");
    setItems(data.items||[]);
-   if(selected&&!data.items?.some(item=>item.id===selected))setSelected(null);
   }catch(e){setError(e instanceof Error?e.message:"Moderation service is unavailable.");}
   finally{setLoading(false);}
- },[selected]);
+ },[]);
  useEffect(()=>{void load();},[load]);
  const act=async(payload:Record<string,string>)=>{
   if(busy)return;
