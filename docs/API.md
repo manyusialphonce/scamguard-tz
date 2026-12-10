@@ -77,4 +77,4 @@ Example publication:
 
 ## Still not implemented
 
-Public user registration, email verification, password reset, user-managed sessions, scan history, saved items, remaining admin modules (users, content, analytics and audit-log viewer), notification delivery and learning-progress endpoints are not implemented. The new moderation API is protected by Cloudflare Access; it is not a complete admin console.
+Public user registration, email verification, password reset, user-managed sessions, scan history, saved items, remaining admin modules (users, content, analytics and audit-log viewer), notification delivery and learning-progress endpoints are not implemented. The new moderation console covers community report moderation only; the wider platform admin console and general user account system are not implemented.
