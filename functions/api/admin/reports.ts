@@ -10,7 +10,7 @@ interface D1PreparedStatement {
 }
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
-  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result[]>;
+  batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
 }
 type Env = {
   DB?: D1Database;
