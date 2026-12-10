@@ -82,6 +82,22 @@ Example publication:
 { "action": "publish", "reportId": "<report-id>", "threatId": "<draft-threat-id>" }
 ```
 
-## Still not implemented
+## Public user accounts
 
-Public user registration, email verification, password reset, user-managed sessions, scan history, saved items, remaining admin modules (users, content, analytics and audit-log viewer), notification delivery and learning-progress endpoints are not implemented. The new moderation console covers community report moderation only; the wider platform admin console and general user account system are not implemented.
+General user authentication uses the existing identity tables from `migrations/0002_identity_learning.sql`. Do not rerun that migration when the tables are already present.
+
+### POST /api/auth/register
+Creates a regular `user` account and signs the new user in. Request fields: `displayName` (2–80 chars), `email`, and `password` (12–128 chars). The server assigns the role; clients cannot request moderator or administrator access. Registration is rate-limited.
+
+### POST /api/auth/login
+Verifies email and password and issues a seven-day Secure, HttpOnly, SameSite=Lax session cookie. Incorrect credentials return a generic 401 response. Login attempts are rate-limited.
+
+### GET /api/auth/session
+Returns the current regular-user session and a minimal public profile, or `authenticated: false`.
+
+### DELETE /api/auth/logout
+Revokes the current server-side session and clears the session cookie. Requires a same-origin request.
+
+User sessions are independent from administrator sessions. These endpoints never grant an admin role. Configure the `USER_SESSION_SECRET` Pages secret (at least 32 random bytes) before enabling user account endpoints.
+
+Email verification and password reset delivery are not yet implemented. New accounts are explicitly returned with `emailVerified: false`; the application does not claim that an email address has been verified. Scan-history persistence, saved items, account profile/password management, learning progress, notification delivery and the remaining admin modules are also not implemented. The account workspace currently displays the real signed-in profile and clearly labels modules that are not yet available.

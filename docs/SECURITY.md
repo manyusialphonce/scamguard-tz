@@ -14,7 +14,7 @@
 - The optional scanner API rate limit also requires a KV binding named `RATE_LIMIT` and secret `SCAN_RATE_LIMIT_SECRET`; without both, scanner API rate limiting is disabled.
 - SQL statements use bound parameters.
 - If D1 or required secrets are absent, report submission fails closed with a service-unavailable response.
-- Keep `TURNSTILE_SECRET_KEY`, `REPORT_RATE_LIMIT_SECRET`, `SCAN_RATE_LIMIT_SECRET`, `ADMIN_PASSWORD_HASH`, and `ADMIN_SESSION_SECRET` in Cloudflare secrets, never in Git.
+- Keep `TURNSTILE_SECRET_KEY`, `REPORT_RATE_LIMIT_SECRET`, `SCAN_RATE_LIMIT_SECRET`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, and `USER_SESSION_SECRET` in Cloudflare secrets, never in Git.
 
 ## Administrator authentication and moderation
 - The admin API requires a password-authenticated, revocable D1 session; the browser cannot grant itself an administrator role.
@@ -26,7 +26,7 @@
 - Moderation transitions are conditional and audit logged. Approval creates a draft; publishing is a separate action.
 - Admin endpoints fail closed when D1 or required authentication secrets are unavailable.
 
-## Threat intelligence
+## Public user authentication\n- Public registration always assigns the `user` role server-side; request bodies cannot choose a role.\n- Passwords are hashed with PBKDF2-HMAC-SHA256 (210,000 iterations); plaintext passwords are never persisted.\n- User session cookies are Secure, HttpOnly and SameSite=Lax. Only SHA-256 hashes of opaque random tokens are stored in D1. Sessions expire after seven days and are revoked on sign-out.\n- Registration and login have server-side per-IP rate limits. Client IP addresses are HMACed with `USER_SESSION_SECRET`; raw addresses are not stored.\n- User sessions use a distinct cookie and secret from administrator sessions. User login cannot grant moderator or administrator access.\n- Mutating account endpoints enforce same-origin validation. Future private user APIs must independently enforce the authenticated user ID on the server.\n- Email verification and password reset are not implemented. New accounts remain marked unverified; do not describe them as verified or rely on unverified email for account recovery.\n\n## Threat intelligence
 - Public API output is restricted to records with `status = 'published'` and a non-null publication timestamp.
 - User-submitted reports must be reviewed before being converted into public threat intelligence.
 - Do not invent incidents, counts, trends or reputation claims.

@@ -26,7 +26,17 @@ Apply migrations in numeric order: `0001_initial_schema.sql`, then `0002_identit
 ## 5. Configure report rate-limit secret
 Create a cryptographically random secret with at least 32 random bytes and store it as a Pages secret named `REPORT_RATE_LIMIT_SECRET`. Do not commit it to GitHub or send it in chat.
 
-## 6. Redeploy and verify
+
+## 6. Configure public user accounts
+1. Confirm that `migrations/0002_identity_learning.sql` has already been applied to the same D1 database. It creates the `users`, `auth_sessions`, and `rate_limit_events` tables used by registration and login. Do not apply the migration again if these tables already exist.
+2. Generate a separate secret locally, for example in Termux: `openssl rand -hex 32`.
+3. Add it under Pages → `scamguard-tz` → Settings → Variables and Secrets → Production as a **Secret** named exactly `USER_SESSION_SECRET`.
+4. Save the secret and trigger a production deployment so the Functions receive it.
+5. Verify `/api/auth/session` returns `{ "authenticated": false }` when signed out, then test registration and login using a test account.
+
+This secret is separate from `ADMIN_SESSION_SECRET`. Never reuse the administrator password hash or session secret for public users. Email verification and password-reset delivery are not yet enabled; new accounts are marked unverified.
+
+## 7. Redeploy and verify
 After bindings and variables are saved, trigger a new production deployment. Verify:
 - `/api/health` returns HTTP 200 and `database: connected`.
 - `/api/config` returns a non-null `turnstileSiteKey`.

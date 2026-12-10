@@ -13,7 +13,7 @@ Preserve the existing React + TypeScript + Vite frontend and Cloudflare Pages de
 ## Data domains
 1. Reports: anonymous submissions, private by default, status starts as `pending`.
 2. Threat intelligence: only separately reviewed and published records can appear in public feeds. A user report is not automatically a verified threat.
-3. Accounts and sessions: later phase; use secure server-managed sessions, password hashing, email verification and role-based authorization. Never trust client-provided role values.
+3. Accounts and sessions: regular-user registration and login use PBKDF2 password hashes, hashed opaque server-managed session tokens, secure cookies, rate limits and server-assigned roles. Email verification and password reset delivery remain pending. Never trust client-provided role values.
 4. Learning: curated lessons, quiz questions, attempts and progress.
 5. Administration: moderator actions and append-only audit events.
 
@@ -22,7 +22,7 @@ Preserve the existing React + TypeScript + Vite frontend and Cloudflare Pages de
 - Never collect OTPs, PINs, passwords or full payment credentials in reports.
 - Use parameterized SQL statements; validate every field server-side.
 - Reports are private and pending by default. Public threat endpoints must query only published/approved records.
-- Public navigation must never expose account or administration links. Dashboard and admin route shells remain inaccessible until authentication and role-based authorization are implemented.
+- Public navigation may expose sign-in and registration entry points. User workspace routes require a valid regular-user session; admin routes require a separate administrator session.
 - Enforce authorization on the server for every private API: require a valid server-managed session; require an explicit admin role for admin operations; return 401 for unauthenticated requests and 403 for authenticated non-admin users. Hiding links or client-side route guards are not security controls.
 - Do not expose admin endpoints until authentication, authorization and audit logging are implemented.
 - Do not store raw client IP addresses. Apply privacy-conscious abuse controls.
@@ -33,13 +33,13 @@ Preserve the existing React + TypeScript + Vite frontend and Cloudflare Pages de
 - Public visitors see only public modules in the header, sidebar and footer.
 - Account navigation is rendered only after a valid authenticated session is established.
 - Administration navigation is rendered only after the server confirms an admin role; never trust a role stored in browser state or supplied by the client.
-- Until the authentication and authorization phase is complete, `/dashboard/*` and `/admin/*` routes display an access-required state and must not expose private records or administrative controls.
+- `/dashboard/*` routes verify the regular-user session with the server. `/admin/*` routes verify the independent administrator session. Client-side route state is not authorization.
 
 ## Delivery phases
 - Phase 0: audit and architecture (this document).
 - Phase 1: D1 schema, health/readiness checks and public report submission with abuse controls.
 - Phase 2: verified threat publishing and public threat feed.
-- Phase 3: authentication, email verification, sessions and user workspace.
+- Phase 3a: regular-user registration, login, sessions and account shell (implemented; email verification and recovery remain pending).\n- Phase 3b: email verification, password reset, account recovery and private user data APIs.
 - Phase 4: admin moderation, role-based access, audit logs and analytics.
 - Phase 5: learning modules, quizzes and persistent progress.
 - Phase 6: external threat-feed integrations, monitoring and production hardening.
