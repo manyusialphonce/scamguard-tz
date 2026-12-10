@@ -37,6 +37,7 @@ type ReportRow = {
   status: string;
   created_at: string;
   published_threat_id: string | null;
+  published_threat_status: string | null;
 };
 
 const json = (data: unknown, status = 200) => Response.json(data, {
@@ -110,9 +111,11 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
 
   try {
     const result = await env.DB.prepare(
-      "SELECT id, reference_code, category, channel, description, region, status, created_at, published_threat_id " +
-      "FROM scam_reports WHERE status IN ('pending', 'under_review', 'verified') " +
-      "ORDER BY created_at ASC LIMIT 100"
+      "SELECT r.id, r.reference_code, r.category, r.channel, r.description, r.region, r.status, r.created_at, " +
+      "r.published_threat_id, t.status AS published_threat_status " +
+      "FROM scam_reports r LEFT JOIN threat_intelligence t ON t.id = r.published_threat_id " +
+      "WHERE r.status IN ('pending', 'under_review', 'verified') " +
+      "ORDER BY r.created_at ASC LIMIT 100"
     ).all<ReportRow>();
     if (!result.success) return json({ error: "Reports could not be loaded." }, 503);
     return json({ items: result.results || [] });
