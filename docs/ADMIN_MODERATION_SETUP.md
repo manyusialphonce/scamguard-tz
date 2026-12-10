@@ -1,11 +1,11 @@
 # Secure admin moderation setup
 
-This release adds a server-side moderation API protected by Cloudflare Access JWT verification and an explicit email allowlist. It does not add an admin UI or user account registration.
+This release adds a protected report moderation console and server-side API. Both are protected by Cloudflare Access JWT verification and an explicit email allowlist. General user account registration and dashboard features remain out of scope.
 
 ## 1. Configure Cloudflare Access
 
 1. In Cloudflare Zero Trust, create an Access self-hosted application for `scamguard-tz.pages.dev`.
-2. Protect the path `/api/admin/*` (not the public site).
+2. Protect both `/admin*` and `/api/admin/*` on the production hostname. If the Access UI requires separate path applications, create one for each path pattern and apply the same named-administrator Allow policy. Do not protect the public site.
 3. Add an Allow policy limited to the named administrator email addresses. Do not use a public `Everyone` policy.
 4. Keep the Access application enabled for the production hostname. The API independently verifies the `Cf-Access-Jwt-Assertion` signature, issuer, audience, expiry and administrator email allowlist; the edge policy is an additional layer.
 5. Do not share Access service tokens or administrator credentials in chat or Git.
@@ -68,13 +68,13 @@ Publishing is allowed only when the report is `verified`, the draft is linked to
 - Approval and publication audit events are written in the same D1 batch as their state transition.
 - User-submitted report text is never automatically copied into the public threat title or summary; the moderator must write reviewed public copy.
 - The API stores the Access email in audit metadata. It does not require a `users` account row.
-- Do not expose moderation controls publicly or claim a complete admin console: this release adds protected APIs only. The UI and end-to-end Access integration still require implementation and verification.
+- The moderation UI is available at `/admin` and `/admin/reports`; keep both page and API paths behind Access. The wider admin modules, user registration, dashboard and general account/session system are not implemented.
 
 ## 5. Verification checklist
 
-1. Without Access authentication, `GET /api/admin/reports` returns 401.
+1. Without Access authentication, `/admin` requires Access login and `GET /api/admin/reports` returns 401.
 2. An authenticated email not in `ADMIN_EMAILS` returns 401.
-3. An allowlisted administrator can list pending reports.
+3. An allowlisted administrator can open `/admin/reports` and list pending reports.
 4. Rejecting a pending report changes its status to `rejected` and writes an audit event.
 5. Approving a pending report creates a linked `draft` threat and changes report status to `verified`.
 6. A draft cannot be published unless linked to a verified report.
