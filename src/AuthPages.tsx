@@ -46,7 +46,6 @@ export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "regis
     event.preventDefault();
     if (busy) return;
     setError("");
-    setNotice("");
     if (isRegister && password !== confirmation) {
       setError("Your passwords do not match.");
       return;
