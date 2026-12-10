@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShieldCheck, Search, Link2, MessageSquareText, ArrowUpRight, LockKeyhole, Menu, X, Globe2, ScanLine, LoaderCircle, CheckCircle2, AlertTriangle, House, BookOpen, Flag, Activity, FileText, Info, Mail, LayoutDashboard, Settings, History, Users, ClipboardList, BarChart3, ChevronRight, type LucideIcon } from "lucide-react";
 import { analyzeMessage, analyzeUrl, type Analysis } from "./lib/analyze";
 
@@ -26,7 +26,86 @@ function moduleDescription(path:string){return ({"/scan":"Inspect a suspicious U
 function Scanner(){const [mode,setMode]=useState<"url"|"message">("url"),[value,setValue]=useState(""),[busy,setBusy]=useState(false),[step,setStep]=useState(-1),[result,setResult]=useState<Analysis|null>(null);
  const scan=async()=>{if(!value.trim()||busy)return;setBusy(true);setResult(null);for(let i=0;i<5;i++){setStep(i);await new Promise(r=>setTimeout(r,380));}setResult(mode==="url"?analyzeUrl(value):analyzeMessage(value));setBusy(false);};
  return <><PageHead eyebrow="01 / SCAM DETECTION" title="Check before you click." sub="Inspect a URL or suspicious message. Your input is analysed locally in this browser; the destination is never fetched."/><div className="tool-grid"><section className="panel"><div className="mode-tabs"><button className={mode==="url"?"mode active":"mode"} onClick={()=>{setMode("url");setResult(null);}}><Link2 size={16}/> URL scan</button><button className={mode==="message"?"mode active":"mode"} onClick={()=>{setMode("message");setResult(null);}}><MessageSquareText size={16}/> Message scan</button></div><label className="field-label">{mode==="url"?"WEBSITE ADDRESS":"MESSAGE CONTENT"}</label><textarea value={value} onChange={e=>setValue(e.target.value)} placeholder={mode==="url"?"https://example.com": "Paste suspicious message. Remove personal information first."} maxLength={mode==="url"?2048:5000}/><p className="privacy-note"><LockKeyhole size={14}/> Never enter passwords, PINs or OTPs.</p><button className="primary-btn full" disabled={!value.trim()||busy} onClick={scan}>{busy?<LoaderCircle className="spin"/>:<Search size={16}/>} {busy?"Inspecting…":"Run security check"}</button></section><section className="panel report-panel"><span className="kicker">ANALYSIS REPORT</span>{busy?<div className="stage-list">{["Validate input","Inspect hostname","Check warning indicators","Calculate risk","Prepare report"].map((s,i)=><div className="stage" key={s}><span>{i<step?<CheckCircle2 size={16}/>:i===step?<LoaderCircle className="spin" size={16}/>:i+1}</span>{s}<small>{i<step?"DONE":i===step?"RUNNING":"WAITING"}</small></div>)}</div>:result?<><div className="report-result"><h2>{result.valid?result.level.toUpperCase()+" RISK INDICATORS":"INPUT NEEDS ATTENTION"}</h2><p>{result.summary}</p>{result.valid&&<div className="score">{result.score}<small>/100</small></div>}<h3>Checks performed</h3>{result.checks.map(c=><div className="finding-row" key={c.name}><b>{c.name}</b><span>{c.status}</span><p>{c.detail}</p></div>)}<h3>Findings</h3>{result.findings.length?result.findings.map(f=><div className="finding-row" key={f.title}><b>{f.title}</b><p>{f.detail}</p></div>):<p>No indicators matched the current local rules.</p>}</div></>:<div className="empty-state"><ShieldCheck size={38}/><b>Your report will appear here</b><p>Run a check to see validation, inspection stages, findings and recommendations.</p></div>}<p className="disclaimer">This MVP uses local heuristics only. It does not query live reputation databases. A low score is not proof that something is safe.</p></section></div></>}
-function ReportForm(){const [kind,setKind]=useState("Mobile money / payment scam"),[channel,setChannel]=useState("SMS"),[details,setDetails]=useState(""),[submitted,setSubmitted]=useState(false);return <><PageHead eyebrow="COMMUNITY SAFETY" title="Report a suspected scam." sub="Help document suspicious activity. Do not include passwords, PINs, OTPs or other sensitive account details."/><section className="panel form-panel">{submitted?<div className="notice"><CheckCircle2/><h2>Draft prepared</h2><p>Your report has only been prepared in this browser. It has not been transmitted or saved because the secure reporting backend and moderation workflow are not connected yet.</p><button className="secondary-btn" onClick={()=>setSubmitted(false)}>Edit draft</button></div>:<><label>Scam category</label><select value={kind} onChange={e=>setKind(e.target.value)}>{["Mobile money / payment scam","Phishing link or fake website","Impersonation","Online shopping fraud","Job or investment offer","Other"].map(x=><option key={x}>{x}</option>)}</select><label>Where did it happen?</label><select value={channel} onChange={e=>setChannel(e.target.value)}>{["SMS","WhatsApp","Phone call","Social media","Website","Email","Other"].map(x=><option key={x}>{x}</option>)}</select><label>What happened?</label><textarea value={details} onChange={e=>setDetails(e.target.value)} placeholder="Describe the suspicious request. Remove personal details."/><button className="primary-btn" disabled={!details.trim()} onClick={()=>setSubmitted(true)}>Prepare report <ArrowUpRight size={15}/></button><p className="privacy-note">Prototype: this form does not yet submit to a server or create a case ID.</p></>}</section></>}
+function ReportForm(){
+ const [kind,setKind]=useState("mobile_money_payment");
+ const [channel,setChannel]=useState("sms");
+ const [region,setRegion]=useState("");
+ const [details,setDetails]=useState("");
+ const [siteKey,setSiteKey]=useState<string|null>(null);
+ const [configLoaded,setConfigLoaded]=useState(false);
+ const [token,setToken]=useState("");
+ const [sending,setSending]=useState(false);
+ const [reference,setReference]=useState("");
+ const [error,setError]=useState("");
+ const widgetRef=useRef<HTMLDivElement>(null);
+ const widgetId=useRef<string|null>(null);
+
+ useEffect(()=>{
+  let cancelled=false;
+  const renderWidget=(key:string)=>{
+   if(cancelled||!widgetRef.current||!window.turnstile||widgetId.current)return;
+   widgetId.current=window.turnstile.render(widgetRef.current,{
+    sitekey:key,
+    callback:(value)=>setToken(value),
+    "expired-callback":()=>setToken(""),
+    "error-callback":()=>setToken("")
+   });
+  };
+  fetch("/api/config").then(async response=>{
+   if(!response.ok)throw new Error("Configuration unavailable");
+   return response.json() as Promise<{turnstileSiteKey:string|null}>;
+  }).then(config=>{
+   if(cancelled)return;
+   setSiteKey(config.turnstileSiteKey);
+   setConfigLoaded(true);
+   if(!config.turnstileSiteKey)return;
+   if(window.turnstile){renderWidget(config.turnstileSiteKey);return;}
+   let script=document.querySelector<HTMLScriptElement>('script[data-turnstile="scamguard"]');
+   if(!script){
+    script=document.createElement("script");
+    script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async=true;script.defer=true;script.dataset.turnstile="scamguard";
+    document.head.appendChild(script);
+   }
+   script.addEventListener("load",()=>renderWidget(config.turnstileSiteKey!),{once:true});
+  }).catch(()=>{if(!cancelled)setConfigLoaded(true);});
+  return ()=>{cancelled=true;};
+ },[]);
+
+ const submit=async()=>{
+  if(!token||!details.trim()||sending)return;
+  setSending(true);setError("");
+  try{
+   const response=await fetch("/api/reports",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({category:kind,channel,description:details.trim(),region:region||null,turnstileToken:token,website:""})
+   });
+   const data=await response.json() as {success?:boolean;referenceCode?:string;error?:string};
+   if(!response.ok||!data.success)throw new Error(data.error||"The report could not be submitted.");
+   setReference(data.referenceCode||"");
+   setDetails("");
+  }catch(e){setError(e instanceof Error?e.message:"The report could not be submitted.");}
+  finally{
+   setSending(false);setToken("");
+   if(widgetId.current&&window.turnstile)window.turnstile.reset(widgetId.current);
+  }
+ };
+
+ return <><PageHead eyebrow="COMMUNITY SAFETY" title="Report a suspected scam." sub="Submit a structured report for review. Do not include passwords, PINs, OTPs or full financial details."/><section className="panel form-panel">
+ {reference?<div className="notice"><CheckCircle2/><h2>Report received</h2><p>Your report has been saved for review. It is not automatically published as a verified threat.</p><p><b>Reference: {reference}</b></p><button className="secondary-btn" onClick={()=>setReference("")}>Submit another report</button></div>:<>
+ <label>Scam category</label><select value={kind} onChange={e=>setKind(e.target.value)}>{[["mobile_money_payment","Mobile money / payment scam"],["phishing_website","Phishing link or fake website"],["impersonation","Impersonation"],["online_shopping","Online shopping fraud"],["job_investment","Job or investment offer"],["other","Other"]].map(([v,l])=><option value={v} key={v}>{l}</option>)}</select>
+ <label>Where did it happen?</label><select value={channel} onChange={e=>setChannel(e.target.value)}>{[["sms","SMS"],["whatsapp","WhatsApp"],["phone_call","Phone call"],["social_media","Social media"],["website","Website"],["email","Email"],["other","Other"]].map(([v,l])=><option value={v} key={v}>{l}</option>)}</select>
+ <label>Region (optional)</label><select value={region} onChange={e=>setRegion(e.target.value)}><option value="">Prefer not to say</option>{["Dar es Salaam","Arusha","Dodoma","Geita","Iringa","Kagera","Katavi","Kigoma","Kilimanjaro","Lindi","Manyara","Mara","Mbeya","Morogoro","Mtwara","Mwanza","Njombe","Pemba North","Pemba South","Pwani","Rukwa","Ruvuma","Shinyanga","Simiyu","Singida","Songwe","Tabora","Tanga","Zanzibar North","Zanzibar South and Central","Zanzibar West"].map(x=><option key={x}>{x}</option>)}</select>
+ <label>What happened?</label><textarea value={details} onChange={e=>setDetails(e.target.value)} placeholder="Describe the suspicious request. Remove personal details." maxLength={4000}/>
+ <div ref={widgetRef} className="turnstile-slot"/>
+ {!configLoaded?<p className="privacy-note">Checking secure reporting configuration…</p>:!siteKey?<p className="privacy-note">Secure reporting is not configured yet. The platform administrator must connect D1 and Cloudflare Turnstile before reports can be accepted.</p>:null}
+ {error&&<p className="form-error" role="alert">{error}</p>}
+ <button className="primary-btn" disabled={!details.trim()||details.trim().length<20||!token||sending||!siteKey} onClick={submit}>{sending?<LoaderCircle className="spin"/>:<ArrowUpRight size={15}/>} {sending?"Submitting report…":"Submit report"}</button>
+ <p className="privacy-note">Reports are private and pending moderation. Only reviewed records may become public threat alerts.</p>
+ </>}
+ </section></>
+}
 function Learning(){const [opened,setOpened]=useState<number|null>(null);return <><PageHead eyebrow="LEARNING CENTRE" title="Build your digital safety skills." sub="Practical lessons for recognising scams, protecting accounts and verifying online requests."/><div className="lesson-list">{learning.map(([title,desc],i)=><article className="lesson-card" key={title}><span className="lesson-number">0{i+1}</span><div><h2>{title}</h2><p>{desc}</p>{opened===i&&<div className="lesson-detail"><b>Key practices</b><ul><li>Pause and check the sender using a separate trusted channel.</li><li>Never share a one-time code, PIN or password.</li><li>Do not make payments under pressure.</li><li>Keep evidence without forwarding harmful links.</li></ul></div>}</div><button className="secondary-btn" onClick={()=>setOpened(opened===i?null:i)}>{opened===i?"Close lesson":"Open lesson"}</button></article>)}</div></>}
 function GenericPage({path}:{path:string}){const r=routes.find(x=>x.path===path);if(path==="/threats")return <><PageHead eyebrow="PUBLIC WARNINGS" title="Threat alerts." sub="A place for reviewed scam warnings and safety notices. No live threat feed is connected in this MVP."/><div className="notice"><AlertTriangle/><div><b>No verified live alerts are currently connected.</b><p>We will not display invented scam incidents, counts or threat claims. Official reporting channels are listed in Safety Resources.</p></div></div></>;if(path==="/intelligence")return <><PageHead eyebrow="THREAT RESEARCH" title="Threat intelligence." sub="Transparent intelligence requires trusted sources, provenance, timestamps and review."/><div className="module-grid"><article className="module-card"><Activity/><h3>Source monitoring</h3><p>External threat feeds are not connected yet.</p></article><article className="module-card"><BarChart3/><h3>Trend analysis</h3><p>Analytics will appear when verified reports and data pipelines exist.</p></article><article className="module-card"><ClipboardList/><h3>Evidence and review</h3><p>Threat claims must be traceable to reviewed evidence.</p></article></div></>;if(path==="/resources")return <><PageHead eyebrow="HELPFUL LINKS" title="Safety resources." sub="Use official channels to verify, report and secure your accounts."/><div className="resource-list"><a href="https://www.tcra.go.tz/" target="_blank" rel="noreferrer">Tanzania Communications Regulatory Authority <ArrowUpRight/></a><a href="https://www.bot.go.tz/" target="_blank" rel="noreferrer">Bank of Tanzania <ArrowUpRight/></a><a href="https://www.polisi.go.tz/" target="_blank" rel="noreferrer">Tanzania Police Force <ArrowUpRight/></a></div></>;if(path==="/about")return <><PageHead eyebrow="ABOUT THE PROJECT" title="Safer digital decisions for everyone." sub="SCAMGUARD TZ is an independent digital-safety project focused on scam awareness, transparent checks and practical education in Tanzania."/><div className="panel"><h2>Our principles</h2><ul><li>Never invent threat statistics or confirmed incidents.</li><li>Explain what a scan checks and what it cannot establish.</li><li>Protect sensitive information and minimise data collection.</li><li>Encourage verification through official channels.</li></ul></div></>;if(path==="/contact")return <><PageHead eyebrow="GET IN TOUCH" title="Contact SCAMGUARD TZ." sub="For project questions and collaboration enquiries."/><div className="panel"><p>Contact details will be published here when an official support channel is configured.</p><p>Do not send passwords, PINs, OTPs or sensitive financial information.</p></div></>;if(path.startsWith("/admin")||path.startsWith("/dashboard"))return <><PageHead eyebrow={path.startsWith("/admin")?"ADMINISTRATION":"PERSONAL WORKSPACE"} title={r?.label||"Workspace"} sub="This section requires authenticated accounts, persistent storage and role-based access control."/><div className="notice"><LockKeyhole/><div><b>Secure backend not connected</b><p>This route is now separated and reachable, but account history, saved reports, moderation, user management and analytics are not active. We will not simulate private records or admin data.</p></div></div></>;return <><PageHead eyebrow="SCAMGUARD TZ" title="Page not found." sub="The requested page does not exist."/><Link to="/" className="primary-btn">Return home</Link></>}
 export default function App(){const [path,setPath]=useState(window.location.pathname),[lang,setLang]=useState<Lang>("en");useEffect(()=>{const update=()=>setPath(window.location.pathname);window.addEventListener("popstate",update);return()=>window.removeEventListener("popstate",update);},[]);let page;if(path==="/")page=<Home/>;else if(path==="/scan")page=<Scanner/>;else if(path==="/report-scam")page=<ReportForm/>;else if(path==="/learn")page=<Learning/>;else page=<GenericPage path={path}/>;return <Shell path={path} lang={lang} setLang={setLang}>{page}</Shell>}
