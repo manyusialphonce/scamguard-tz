@@ -2,6 +2,7 @@ interface D1Result { success: boolean; meta?: { changes?: number } }
 interface D1Statement {
   bind(...values: unknown[]): D1Statement;
   first<T>(): Promise<T | null>;
+  all<T>(): Promise<{ success: boolean; results?: T[] }>;
   run(): Promise<D1Result>;
 }
 export interface AdminEnv {
@@ -51,7 +52,7 @@ function passwordConfig(value: string): { iterations: number; salt: Uint8Array; 
   const iterations = Number(parts[1]);
   if (!Number.isInteger(iterations) || iterations < 210000 || iterations > 1000000) return null;
   try {
-    const decode = (v: string) => Uint8Array.from(atob(v.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const decode = (v: string) => Uint8Array.from(atob(v.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(v.length / 4) * 4, "=")), c => c.charCodeAt(0));
     const salt = decode(parts[2]); const hash = decode(parts[3]);
     return salt.length >= 16 && hash.length === 32 ? { iterations, salt, hash } : null;
   } catch { return null; }
