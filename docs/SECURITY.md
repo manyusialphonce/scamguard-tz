@@ -1,8 +1,36 @@
 # Security notes
-- Submitted URLs are parsed locally; the analyzer never visits the submitted destination. Do not add fetch() to user-provided URLs.
+
+## Current scanner
+- Submitted URLs are parsed locally; the analyzer must never visit or fetch a submitted destination.
 - Never paste passwords, PINs, OTPs, recovery codes, or full financial identifiers.
-- The current UI performs analysis locally. The optional Pages API validates bounded JSON input.
-- API rate limiting is best-effort only when a KV namespace binding named RATE_LIMIT is configured. Configure this before public API use.
-- Heuristics can produce false positives and false negatives. A low score is not a safety guarantee.
-- Community reports, user accounts, and admin moderation are not enabled in this MVP. They require persistent storage, authentication, moderation, privacy controls, and abuse handling.
-- Review CSP and external font usage before strict production hardening.
+- Risk scores are heuristic indicators, not proof of fraud or safety.
+- Scanner results are not persisted unless a future user explicitly opts into scan history.
+
+## Reporting API
+- Report submissions require Cloudflare Turnstile verification.
+- Reports are stored privately with status `pending`; submission does not publish a threat alert.
+- The API validates category, channel, description length, origin and content type.
+- The rate-limit subject is an HMAC of the Cloudflare client IP using a server-side secret; raw IP addresses are not stored.
+- SQL statements use bound parameters.
+- If D1 or required secrets are absent, report submission fails closed with a service-unavailable response.
+- Keep `TURNSTILE_SECRET_KEY` and `REPORT_RATE_LIMIT_SECRET` in Cloudflare secrets, never in Git.
+
+## Threat intelligence
+- Public API output is restricted to records with `status = 'published'` and a non-null publication timestamp.
+- User-submitted reports must be reviewed before being converted into public threat intelligence.
+- Do not invent incidents, counts, trends or reputation claims.
+
+## Not yet implemented
+- User authentication, email verification and session management.
+- Role-based authorization and admin moderation endpoints.
+- Persistent scan history and saved items.
+- Learning quiz attempts and progress.
+- Complete audit-event capture for moderator actions.
+
+Do not expose admin data or enable admin mutations until authentication, authorization and audit logging are implemented and tested.
+
+## Deployment hardening
+- Configure the D1 binding named `DB` and apply all SQL migrations before enabling reporting.
+- Configure Turnstile site and secret keys plus `REPORT_RATE_LIMIT_SECRET`.
+- Keep CSP narrow and review external script allowances.
+- Review dependency vulnerabilities and update dependencies without using `npm audit fix --force`.
