@@ -1,19 +1,20 @@
 import { pbkdf2 } from "node:crypto";
 
-export const PASSWORD_ITERATIONS = 210_000;
+export const PASSWORD_ITERATIONS = 100_000;
 const PASSWORD_KEY_BYTES = 32;
 
 /**
  * Derive password keys through Workers' Node.js crypto compatibility layer.
- * Web Crypto in Cloudflare Workers rejects PBKDF2 counts above 100,000;
- * node:crypto supports the existing 210,000-iteration password format.
+ * Cloudflare Workers currently rejects PBKDF2 iteration counts above 100,000,
+ * including calls made through node:crypto. Keep the stored hash format and
+ * runtime derivation count aligned with that platform ceiling.
  */
 export function derivePasswordKey(
   password: string,
   salt: Uint8Array,
   iterations: number
 ): Promise<Uint8Array> {
-  if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > 1_000_000) {
+  if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > PASSWORD_ITERATIONS) {
     return Promise.reject(new RangeError("Invalid PBKDF2 iteration count."));
   }
 
