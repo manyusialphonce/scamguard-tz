@@ -62,7 +62,7 @@ Do not put secret values in GitHub or source code.
 | `/api/analyze` | POST | Same deterministic heuristic rules as the frontend scanner |
 
 ## Product status
-This is an actively developed MVP. User authentication, email verification, persistent user dashboards, admin moderation workflows, learning quizzes/progress, and full localization are not yet complete. Admin routes are not secure administrative interfaces yet. Do not represent the platform as an official government, bank, telecom or law-enforcement service.
+This is an actively developed MVP. User authentication, email verification, persistent user dashboards, admin moderation workflows, learning quizzes/progress, and full localization are not yet complete. Public navigation does not display account or admin sidebars. Dashboard and admin routes currently show an access-required state and remain unavailable until server-side session authentication and role-based authorization are implemented. Hiding navigation is only a UI safeguard, not a substitute for server-side authorization. Do not represent the platform as an official government, bank, telecom or law-enforcement service.
 
 ## Security
 See [API reference](docs/API.md), [Security notes](docs/SECURITY.md), [Backend architecture](docs/ARCHITECTURE.md), [Cloudflare setup](docs/CLOUDFLARE_SETUP.md), and [Audit report](docs/AUDIT-2026-12-10.md).
