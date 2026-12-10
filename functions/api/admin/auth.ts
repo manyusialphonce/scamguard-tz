@@ -1,3 +1,5 @@
+import { derivePasswordKey, PASSWORD_ITERATIONS } from "../../_lib/password";
+
 interface D1Result { success: boolean; meta?: { changes?: number } }
 interface D1Statement {
   bind(...values: unknown[]): D1Statement;
@@ -50,7 +52,7 @@ function passwordConfig(value: string): { iterations: number; salt: Uint8Array; 
   const parts = value.split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return null;
   const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations < 210000 || iterations > 1000000) return null;
+  if (iterations !== PASSWORD_ITERATIONS) return null;
   try {
     const decode = (v: string) => Uint8Array.from(atob(v.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(v.length / 4) * 4, "=")), c => c.charCodeAt(0));
     const salt = decode(parts[2]); const hash = decode(parts[3]);
@@ -60,8 +62,7 @@ function passwordConfig(value: string): { iterations: number; salt: Uint8Array; 
 async function verifyPassword(password: string, encoded: string): Promise<boolean> {
   const config = passwordConfig(encoded);
   if (!config) return false;
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const derived = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: config.salt, iterations: config.iterations }, key, 256));
+  const derived = await derivePasswordKey(password, config.salt, config.iterations);
   let mismatch = 0;
   for (let i = 0; i < derived.length; i++) mismatch |= derived[i] ^ config.hash[i];
   return mismatch === 0;
