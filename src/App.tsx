@@ -16,11 +16,11 @@ const words = {
 };
 const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 export default function App() {
- const [lang,setLang]=useState<"en"|"sw">("en"),[mode,setMode]=useState<Mode>("url"),[value,setValue]=useState(""),[result,setResult]=useState<Analysis|null>(null),[menu,setMenu]=useState(false),[scanning,setScanning]=useState(false),[activeStep,setActiveStep]=useState(-1),[completed,setCompleted]=useState(false);
+ const [lang,setLang]=useState<"en"|"sw">("en"),[mode,setMode]=useState<Mode>("url"),[value,setValue]=useState(""),[result,setResult]=useState<Analysis|null>(null),[menu,setMenu]=useState(false),[scanning,setScanning]=useState(false),[activeStep,setActiveStep]=useState(-1);
  const t=words[lang], level=result?(result.level==="high"?t.high:result.level==="medium"?t.medium:t.low):"";
  const choose=(next:Mode)=>{setMode(next);setValue("");setResult(null);setActiveStep(-1);setCompleted(false)};
- const runScan=async()=>{if(!value.trim()||scanning)return;setResult(null);setScanning(true);setCompleted(false);setActiveStep(0);
-   try { for(let i=0;i<processSteps.length;i++){setActiveStep(i);await wait(420);} const report=mode==="url"?analyzeUrl(value):analyzeMessage(value);setResult(report);setCompleted(true); }
+ const runScan=async()=>{if(!value.trim()||scanning)return;setResult(null);setScanning(true);setActiveStep(0);
+   try { for(let i=0;i<processSteps.length;i++){setActiveStep(i);await wait(420);} const report=mode==="url"?analyzeUrl(value):analyzeMessage(value);setResult(report); }
    finally {setScanning(false);}
  };
  const reset=()=>{setValue("");setResult(null);setActiveStep(-1);setCompleted(false)};
