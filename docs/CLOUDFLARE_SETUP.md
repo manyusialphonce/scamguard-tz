@@ -16,7 +16,7 @@ This setup is required before the report submission API can accept real reports.
 
 ## 3. Apply the initial migration
 Run the SQL in `migrations/0001_initial_schema.sql` against the new database using the D1 console or Wrangler migrations. Do not run it against another database.
-The migration creates private scam reports, published threat records, rate-limit events and audit-log storage.
+Apply migrations in numeric order: `0001_initial_schema.sql`, then `0002_identity_learning.sql`. Together they create private reports, reviewed threat records, identity/session storage, user workspace and learning tables, rate-limit events and audit-log storage.
 
 ## 4. Configure Turnstile
 1. Create a Cloudflare Turnstile widget for the production hostname `scamguard-tz.pages.dev`.
