@@ -55,7 +55,7 @@ async function hmac(value: string, secret: string): Promise<string> {
 async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const bits = await derivePasswordKey(password, salt, PASSWORD_ITERATIONS);
-  return `pbkdf2${PASSWORD_ITERATIONS}${base64Url(salt)}${base64Url(bits)}`;
+  return "pbkdf2$" + PASSWORD_ITERATIONS + "$" + base64Url(salt) + "$" + base64Url(bits);
 }
 async function verifyPassword(password: string, encoded: string): Promise<boolean> {
   const parts = encoded.split("$");
