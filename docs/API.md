@@ -56,7 +56,7 @@ The moderator interface is available at `/admin` and `/admin/reports`. It uses t
 Returns whether the current administrator session is active. When authenticated, it also returns the CSRF token required for state-changing moderation requests.
 
 ### POST /api/admin/session
-Verifies the configured administrator email and PBKDF2 password hash, then issues an eight-hour Secure, HttpOnly, SameSite=Strict session cookie. Login attempts are rate-limited.
+Disabled. Administrator sign-in is handled through the shared `POST /api/auth/login` endpoint. This route remains only for session inspection and revocation.
 
 ### DELETE /api/admin/session
 Revokes the current session. Requires the session's `X-CSRF-Token` and a same-origin request.
@@ -90,14 +90,14 @@ General user authentication uses the existing identity tables from `migrations/0
 Creates a regular `user` account and signs the new user in. Request fields: `displayName` (2–80 chars), `email`, and `password` (12–128 chars). The server assigns the role; clients cannot request moderator or administrator access. Registration is rate-limited.
 
 ### POST /api/auth/login
-Verifies email and password and issues a seven-day Secure, HttpOnly, SameSite=Lax session cookie. Incorrect credentials return a generic 401 response. Login attempts are rate-limited.
+Single sign-in endpoint for all account types. The server compares the submitted email with the configured administrator identity; a match is verified against the administrator password hash and creates an eight-hour admin session. Otherwise, credentials are checked against the user account store and create a seven-day user session. The response includes the server-verified `role` and `redirectTo` (`/admin` or `/dashboard`). The browser cannot select or elevate a role. Incorrect credentials return a generic 401 response and login attempts are rate-limited.
 
 ### GET /api/auth/session
-Returns the current regular-user session and a minimal public profile, or `authenticated: false`.
+Returns the current authenticated role and its safe redirect destination. Administrator sessions are checked first; otherwise, the regular-user session and minimal public profile are returned. No session returns `authenticated: false`.
 
 ### DELETE /api/auth/logout
 Revokes the current server-side session and clears the session cookie. Requires a same-origin request.
 
-User sessions are independent from administrator sessions. These endpoints never grant an admin role. Configure the `USER_SESSION_SECRET` Pages secret (at least 32 random bytes) before enabling user account endpoints.
+User and administrator sessions remain separate, with separate cookies, secrets, expiry and authorization checks. The unified login endpoint does not merge their privileges. Configure the `USER_SESSION_SECRET` Pages secret (at least 32 random bytes) before enabling user account endpoints.
 
 Email verification and password reset delivery are not yet implemented. New accounts are explicitly returned with `emailVerified: false`; the application does not claim that an email address has been verified. Scan-history persistence, saved items, account profile/password management, learning progress, notification delivery and the remaining admin modules are also not implemented. The account workspace currently displays the real signed-in profile and clearly labels modules that are not yet available.

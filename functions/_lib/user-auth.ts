@@ -200,7 +200,7 @@ export async function loginUser(request: Request, env: UserAuthEnv): Promise<Res
     const session = await createSession(env, user.id);
     if (!session) return json({ error: "Could not start your account session. Please try again." }, 503);
     await env.DB!.prepare("DELETE FROM auth_sessions WHERE user_id = ? AND expires_at <= ?").bind(user.id, new Date().toISOString()).run();
-    return new Response(JSON.stringify({ success: true, authenticated: true, user: publicUser(user), expiresAt: session.expiresAt }), {
+    return new Response(JSON.stringify({ success: true, authenticated: true, role: "user", redirectTo: "/dashboard", user: publicUser(user), expiresAt: session.expiresAt }), {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": sessionCookie(session.token, SESSION_SECONDS) }
     });
   } catch (error) {

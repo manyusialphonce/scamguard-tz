@@ -144,9 +144,7 @@ function AdminModeration(){
  const [authenticated,setAuthenticated]=useState(false);
  const [authLoading,setAuthLoading]=useState(true);
  const [adminEmail,setAdminEmail]=useState("");
- const [password,setPassword]=useState("");
  const [csrfToken,setCsrfToken]=useState("");
- const [signingIn,setSigningIn]=useState(false);
  const active=items.find(item=>item.id===selected)||null;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -161,21 +159,11 @@ function AdminModeration(){
  useEffect(()=>{
   let active=true;
   fetch("/api/admin/session",{credentials:"same-origin",headers:{Accept:"application/json"}})
-   .then(async response=>{const data=await response.json() as {authenticated?:boolean;email?:string;csrfToken?:string};if(!response.ok)throw new Error("Session check failed.");if(!active)return;setAuthenticated(!!data.authenticated);setAdminEmail(data.email||"");setCsrfToken(data.csrfToken||"");if(data.authenticated)void load();})
+   .then(async response=>{const data=await response.json() as {authenticated?:boolean;email?:string;csrfToken?:string};if(!response.ok)throw new Error("Session check failed.");if(!active)return;setAuthenticated(!!data.authenticated);setAdminEmail(data.email||"");setCsrfToken(data.csrfToken||"");if(data.authenticated)void load();else go("/login");})
    .catch(()=>{if(active)setError("Could not verify the administrator session. Refresh and try again.");})
    .finally(()=>{if(active)setAuthLoading(false);});
   return ()=>{active=false;};
  },[load]);
- const signIn=async(event:React.FormEvent<HTMLFormElement>)=>{
-  event.preventDefault();if(signingIn)return;setSigningIn(true);setError("");
-  try{
-   const response=await fetch("/api/admin/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({email:adminEmail,password})});
-   const data=await response.json() as {authenticated?:boolean;email?:string;csrfToken?:string;error?:string};
-   if(!response.ok||!data.authenticated)throw new Error(data.error||"Sign-in failed.");
-   setAuthenticated(true);setAdminEmail(data.email||adminEmail);setCsrfToken(data.csrfToken||"");setPassword("");setError("");await load();
-  }catch(e){setError(e instanceof Error?e.message:"Sign-in failed.");}
-  finally{setSigningIn(false);}
- };
  const signOut=async()=>{
   try{await fetch("/api/admin/session",{method:"DELETE",credentials:"same-origin",headers:{"X-CSRF-Token":csrfToken,Accept:"application/json"}});}finally{setAuthenticated(false);setCsrfToken("");setItems([]);setSelected(null);}
  };
@@ -193,7 +181,7 @@ function AdminModeration(){
   finally{setBusy(false);}
  };
  if(authLoading)return <><PageHead eyebrow="ADMINISTRATION / SECURE SIGN-IN" title="Administrator access." sub="Checking the secure administrator session."/><div className="panel empty-state"><LoaderCircle className="spin"/><b>Verifying session…</b></div></>;
- if(!authenticated)return <section className="auth-page admin-auth-page"><div className="auth-intro"><span className="kicker">SCAMGUARD TZ / RESTRICTED AREA</span><div className="auth-emblem"><ShieldCheck size={34}/></div><h1>Administrator<br/><em>access only.</em></h1><p>This secure workspace is reserved for the designated SCAMGUARD TZ administrator. Public user accounts cannot access moderation tools.</p><div className="auth-benefits"><span><CheckCircle2 size={15}/> Server-verified administrator session</span><span><CheckCircle2 size={15}/> Protected moderation actions</span><span><CheckCircle2 size={15}/> Audit-logged review workflow</span></div><div className="auth-side-note"><LockKeyhole size={15}/> Sessions expire after 8 hours. Sign-in attempts are rate-limited.</div></div><div className="auth-form-wrap"><form className="auth-card admin-auth-card" onSubmit={signIn}><div className="auth-card-head"><span className="kicker">ADMINISTRATION / SECURE SIGN-IN</span><h2>Sign in to the console</h2><p>Use your designated administrator credentials.</p></div><label className="auth-field"><span>Administrator email</span><div className="auth-input-wrap"><Mail size={17}/><input type="email" autoComplete="username" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="admin@example.com" required/></div></label><label className="auth-field"><span>Password</span><div className="auth-input-wrap"><LockKeyhole size={17}/><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={256} placeholder="Enter administrator password" required/></div></label>{error&&<div className="auth-alert" role="alert">{error}</div>}<button className="primary-btn auth-submit" type="submit" disabled={signingIn||!adminEmail.trim()||password.length<12}>{signingIn?<LoaderCircle className="spin"/>:<LockKeyhole size={15}/>} {signingIn?"Signing in securely…":"Sign in securely"}</button><p className="auth-legal">Administrator access is separate from public registration. Never share these credentials.</p></form></div></section>;
+ if(!authenticated)return <section className="panel empty-state"><LockKeyhole size={30}/><b>Administrator sign-in required</b><p>Redirecting to the unified SCAMGUARD TZ sign-in page…</p><button className="secondary-btn" onClick={()=>go("/login")}>Continue to sign in</button></section>;
  const pending=items.filter(item=>item.status==="pending"||item.status==="under_review").length;
  const verified=items.filter(item=>item.status==="verified").length;
  return <><PageHead eyebrow="ADMINISTRATION / MODERATION" title="Community report review." sub="Review submitted evidence, write a factual public warning, and publish only after a separate confirmation. User-submitted text is untrusted."/>
@@ -217,7 +205,7 @@ export default function App(){
  const [path,setPath]=useState(window.location.pathname);
  const [lang,setLang]=useState<Lang>("en");
  const [user,setUser]=useState<UserProfile|null>(null);
- const handleAuthenticated=useCallback((profile:UserProfile)=>setUser(profile),[]);
+ const handleAuthenticated=useCallback((profile:UserProfile|null)=>setUser(profile),[]);
  const handleSignedOut=useCallback(()=>setUser(null),[]);
  useEffect(()=>{
   const update=()=>setPath(window.location.pathname);

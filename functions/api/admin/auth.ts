@@ -149,7 +149,7 @@ export async function loginAdmin(request: Request, env: AdminEnv): Promise<Respo
     stage = "session_cleanup";
     await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(await clientKey(request, env.ADMIN_SESSION_SECRET)).run();
     await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(new Date().toISOString()).run();
-    return new Response(JSON.stringify({ authenticated: true, email: configuredEmail, csrfToken: csrf, expiresAt: expires }), {
+    return new Response(JSON.stringify({ authenticated: true, role: "admin", redirectTo: "/admin", email: configuredEmail, csrfToken: csrf, expiresAt: expires }), {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": setCookie("sg_admin_session", token, 8 * 60 * 60, true) }
     });
   } catch (error) {
