@@ -22,6 +22,7 @@ type Env = {
 type AccessClaims = {
   aud?: string[];
   exp?: number;
+  nbf?: number;
   iss?: string;
   email?: string;
   sub?: string;
@@ -76,7 +77,9 @@ async function verifyAccessToken(request: Request, env: Env): Promise<string | n
     const issuer = `https://${teamDomain}`;
     if (header.alg !== "RS256" || !header.kid || claims.iss !== issuer) return null;
     if (!Array.isArray(claims.aud) || !claims.aud.includes(audience)) return null;
-    if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (typeof claims.exp !== "number" || claims.exp <= now) return null;
+    if (typeof claims.nbf === "number" && claims.nbf > now + 60) return null;
     if (!claims.email || !allowedEmails.has(claims.email.toLowerCase())) return null;
 
     const response = await fetch(`https://${teamDomain}/cdn-cgi/access/certs`, {
