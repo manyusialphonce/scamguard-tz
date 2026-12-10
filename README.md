@@ -65,4 +65,4 @@ Do not put secret values in GitHub or source code.
 This is an actively developed MVP. User authentication, email verification, persistent user dashboards, admin moderation workflows, learning quizzes/progress, and full localization are not yet complete. Admin routes are not secure administrative interfaces yet. Do not represent the platform as an official government, bank, telecom or law-enforcement service.
 
 ## Security
-See [Security notes](docs/SECURITY.md), [Backend architecture](docs/ARCHITECTURE.md), and [Audit report](docs/AUDIT-2026-12-10.md).
+See [API reference](docs/API.md), [Security notes](docs/SECURITY.md), [Backend architecture](docs/ARCHITECTURE.md), [Cloudflare setup](docs/CLOUDFLARE_SETUP.md), and [Audit report](docs/AUDIT-2026-12-10.md).
