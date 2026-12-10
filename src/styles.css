@@ -225,3 +225,17 @@
 .url-detail-grid b{display:block;color:#e1eaf2;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
 .url-detail-note{margin:12px 0 0;color:#8fa2b5;font-size:9px;line-height:1.7}
 @media(max-width:520px){.url-details{padding:12px}.url-detail-grid{grid-template-columns:1fr}}
+
+/* Optional external reputation consent and result panel */
+.external-consent{display:flex;align-items:flex-start;gap:11px;margin:14px 0 18px;padding:13px;border:1px solid #72f0c133;border-radius:9px;background:#72f0c108;cursor:pointer}
+.external-consent input{width:16px;height:16px;margin:2px 0 0;accent-color:#72f0c1;flex:0 0 auto}
+.external-consent span{display:grid;gap:5px}
+.external-consent b{color:#dce8f1;font-size:11px}
+.external-consent small{color:#91a4b8;font-size:10px;line-height:1.65}
+.external-reputation{margin:18px 0;padding:15px;border:1px solid #72f0c13a;border-radius:9px;background:#72f0c10a}
+.external-reputation.flagged{border-color:#ff727266;background:#ff72720d}
+.external-reputation h3{margin:0 0 10px;color:#72f0c1;font:9px 'DM Mono';letter-spacing:.12em}
+.external-reputation.flagged h3{color:#ff8b8b}
+.external-reputation>b{display:block;color:#e6f0f7;font-size:12px}
+.external-reputation p{margin:8px 0 0;color:#a8b8c8;font-size:10px;line-height:1.7}
+.external-reputation .threat-types{color:#ffaaaa;font-family:'DM Mono';letter-spacing:.04em}

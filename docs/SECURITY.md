@@ -40,6 +40,16 @@
 - User-submitted reports must be reviewed before being converted into public threat intelligence.
 - Do not invent incidents, counts, trends or reputation claims.
 
+## External URL reputation lookup
+- Google Web Risk Lookup is an optional, explicit opt-in for URL scans. The checkbox is unchecked by default.
+- When selected, the URL is sent to Google's uris.search endpoint for matching against malware, social-engineering and unwanted-software lists. The SCAMGUARD server does not fetch the submitted destination, follow redirects, or retrieve page HTML.
+- Do not submit private URLs or URLs containing credentials, session identifiers, tokens, OTPs, PINs, passwords or other sensitive query parameters. The server blocks external lookup when URL credentials or sensitive query-key names are detected; local analysis still runs.
+- Google Web Risk API credentials must be stored only as the Cloudflare Pages secret GOOGLE_WEB_RISK_API_KEY. Never expose the key in browser code, API responses, logs, or Git.
+- External lookups require the RATE_LIMIT KV binding and SCAN_RATE_LIMIT_SECRET; a separate limit of 10 external lookups per IP per hour is enforced in addition to the general scanner limit. Without these resources, external lookups fail closed and local analysis remains available.
+- A threat-list match is evidence that Google currently lists the URL for a specified threat type. A no-match response is not a safety certification and may not cover newly created or unlisted threats. Provider outages are reported as unavailable, never as clean.
+- Provider results are not persisted. The provider's response expiry is surfaced when available; no long-lived reputation cache is maintained.
+- The integration does not establish page contents, redirects, domain registration age, domain ownership, or current website availability. Those require separate, reviewed data sources and explicit privacy controls.
+
 ## Remaining security work
 - General user registration, email verification, password reset, user-managed sessions and account recovery are not implemented.
 - Add security tests for the full admin sign-in/session lifecycle before production release.

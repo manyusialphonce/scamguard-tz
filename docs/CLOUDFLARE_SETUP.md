@@ -45,3 +45,20 @@ After bindings and variables are saved, trigger a new production deployment. Ver
 
 ## Important
 The repository does not contain your Cloudflare database ID or secret values. The backend deliberately fails closed until the account resources are configured. Do not paste secret keys into chat or commit them to source control.
+
+## 8. Enable optional Google Web Risk URL reputation checks
+This is optional. Local URL analysis continues to work without it.
+
+1. Create or select a Google Cloud project and enable the Web Risk API.
+2. Create an API key and restrict it to the Web Risk API. Do not put it in frontend environment variables or commit it to Git.
+3. Review Google Web Risk pricing and set a billing budget/alerts before enabling production usage. The Lookup API currently includes up to 100,000 calls per month at no charge; additional usage is billed according to Google's pricing.
+4. In Cloudflare, add GOOGLE_WEB_RISK_API_KEY as a Secret for both Preview and Production environments where the feature should be tested or enabled.
+5. Create a Cloudflare KV namespace and bind it to the Pages project using the binding name exactly RATE_LIMIT. If this binding already exists, reuse it.
+6. Add SCAN_RATE_LIMIT_SECRET as a Cloudflare Pages Secret with at least 32 random bytes. Keep it separate from authentication and report secrets.
+7. Redeploy the relevant environment. Test the scanner with the external lookup checkbox left off first; then explicitly enable it for a public, non-sensitive test URL.
+
+The application enforces a separate limit of 10 external lookups per client IP per hour. If KV or the rate-limit secret is missing, it does not call Google. The browser never receives the API key.
+
+**Privacy:** when the checkbox is selected, the complete URL is shared with Google Web Risk for threat-list matching. Do not submit private URLs, password-reset links, session-bearing links or URLs with personal information. The application blocks URLs containing credentials or sensitive query parameter names, but users must still inspect the URL before consenting.
+
+Google Web Risk Lookup is a reputation-list check. It does not provide page HTML, prove the operator's identity, establish domain age, or provide a redirect chain. A no-match response is not a guarantee of safety.
