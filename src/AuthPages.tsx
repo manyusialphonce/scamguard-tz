@@ -145,7 +145,7 @@ export function UserDashboard({ user: initialUser, onSignedOut }: { user: UserPr
       const data = await response.json() as { authenticated?: boolean; error?: string };
       if (!response.ok) throw new Error(data.error || "Could not sign out safely.");
       onSignedOut();
-      navigate("/login");
+      navigate("/");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not sign out safely.");
     } finally {
