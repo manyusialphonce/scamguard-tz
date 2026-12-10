@@ -159,7 +159,7 @@ function AdminModeration(){
  useEffect(()=>{
   let active=true;
   fetch("/api/admin/session",{credentials:"same-origin",headers:{Accept:"application/json"}})
-   .then(async response=>{const data=await response.json() as {authenticated?:boolean;email?:string;csrfToken?:string};if(!response.ok)throw new Error("Session check failed.");if(!active)return;setAuthenticated(!!data.authenticated);setAdminEmail(data.email||"");setCsrfToken(data.csrfToken||"");if(data.authenticated)void load();})
+   .then(async response=>{const data=await response.json() as {authenticated?:boolean;email?:string;csrfToken?:string};if(!response.ok)throw new Error("Session check failed.");if(!active)return;setAuthenticated(!!data.authenticated);setAdminEmail(data.email||"");setCsrfToken(data.csrfToken||"");if(data.authenticated)void load();else go("/login");})
    .catch(()=>{if(active)setError("Could not verify the administrator session. Refresh and try again.");})
    .finally(()=>{if(active)setAuthLoading(false);});
   return ()=>{active=false;};
