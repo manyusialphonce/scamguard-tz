@@ -50,6 +50,8 @@ An empty `items` array means there are no currently published alerts; it does no
 
 ## Protected admin moderation
 
+The moderator interface is available at `/admin` and `/admin/reports`. Protect both paths with Cloudflare Access in addition to the API path. The interface supports queue review, reject, approve-to-draft and explicit publish actions. It does not provide general user account management.
+
 These endpoints require Cloudflare Access JWT verification and an exact email match against the server-side `ADMIN_EMAILS` allowlist. Configure Access and Pages variables as described in `docs/ADMIN_MODERATION_SETUP.md`.
 
 ### GET /api/admin/reports
@@ -75,4 +77,4 @@ Example publication:
 
 ## Still not implemented
 
-Public user registration, email verification, password reset, user-managed sessions, scan history, saved items, admin web interface, notification delivery and learning-progress endpoints are not implemented. The new moderation API is protected by Cloudflare Access; it is not a complete admin console.
+Public user registration, email verification, password reset, user-managed sessions, scan history, saved items, remaining admin modules (users, content, analytics and audit-log viewer), notification delivery and learning-progress endpoints are not implemented. The new moderation API is protected by Cloudflare Access; it is not a complete admin console.
