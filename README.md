@@ -59,7 +59,7 @@ Do not put secret values in GitHub or source code.
 | `/api/config` | GET | Public Turnstile site-key configuration |
 | `/api/reports` | POST | Submit a private pending scam report |
 | `/api/threats` | GET | Read reviewed and published threat notices |
-| `/api/analyze` | POST | Legacy heuristic API; frontend scanner currently analyses locally |
+| `/api/analyze` | POST | Same deterministic heuristic rules as the frontend scanner |
 
 ## Product status
 This is an actively developed MVP. User authentication, email verification, persistent user dashboards, admin moderation workflows, learning quizzes/progress, and full localization are not yet complete. Admin routes are not secure administrative interfaces yet. Do not represent the platform as an official government, bank, telecom or law-enforcement service.
