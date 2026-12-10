@@ -204,3 +204,14 @@
 .account-grid .module-card{min-height:150px}
 @media(max-width:760px){.auth-page{grid-template-columns:1fr;margin:0 auto 24px;min-height:0}.auth-intro{padding:28px 24px;border-right:0;border-bottom:1px solid #ffffff12}.auth-emblem{margin:20px 0 15px;width:54px;height:54px}.auth-intro h1{font-size:36px}.auth-benefits{grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.auth-side-note{max-width:none}.auth-form-wrap{padding:22px 16px}.auth-card{max-width:520px}.account-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.nav-account{padding:8px 9px;font-size:9px}.nav-account.nav-register{display:none}.nav-wrap .nav-actions{gap:6px}.account-heading{align-items:flex-start;flex-direction:column}.account-profile{align-items:flex-start}.auth-benefits{grid-template-columns:1fr}}
+
+/* Single responsive navigation: workspace routes live in the top bar only. */
+.app-layout{display:block}
+.sidebar{display:none!important}
+.top-nav{display:flex;align-items:center;gap:clamp(10px,1.5vw,22px);min-width:0}
+.top-link{color:#9aabbd;text-decoration:none;font-size:10px;font-weight:700;white-space:nowrap}
+.top-link:hover,.top-link.active{color:#72f0c1}
+.workspace-shell .page-content{min-height:calc(100vh - 78px);padding-top:38px}
+.workspace-shell .site-header{position:sticky}
+@media(max-width:1050px){.top-nav{gap:10px}.top-link{font-size:9px}.nav-wrap{gap:10px}.nav-actions{gap:7px}}
+@media(max-width:850px){.top-nav{display:none}.top-nav.open{display:flex;position:absolute;top:78px;left:0;right:0;z-index:30;flex-direction:column;align-items:stretch;gap:0;padding:10px 20px 16px;background:#091522;border-bottom:1px solid #ffffff18;max-height:calc(100vh - 78px);overflow:auto}.top-nav.open .top-link{padding:12px 4px;font-size:12px;border-bottom:1px solid #ffffff0c}.nav-wrap .menu-btn{display:flex}.workspace-shell .page-content{min-height:calc(100vh - 68px)}}
