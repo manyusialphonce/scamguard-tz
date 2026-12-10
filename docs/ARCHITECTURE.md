@@ -22,10 +22,18 @@ Preserve the existing React + TypeScript + Vite frontend and Cloudflare Pages de
 - Never collect OTPs, PINs, passwords or full payment credentials in reports.
 - Use parameterized SQL statements; validate every field server-side.
 - Reports are private and pending by default. Public threat endpoints must query only published/approved records.
+- Public navigation must never expose account or administration links. Dashboard and admin route shells remain inaccessible until authentication and role-based authorization are implemented.
+- Enforce authorization on the server for every private API: require a valid server-managed session; require an explicit admin role for admin operations; return 401 for unauthenticated requests and 403 for authenticated non-admin users. Hiding links or client-side route guards are not security controls.
 - Do not expose admin endpoints until authentication, authorization and audit logging are implemented.
 - Do not store raw client IP addresses. Apply privacy-conscious abuse controls.
 - Return generic errors to clients; log only safe operational metadata.
 - No fabricated threat data, scan history, user counts or analytics.
+
+## Public and private navigation
+- Public visitors see only public modules in the header, sidebar and footer.
+- Account navigation is rendered only after a valid authenticated session is established.
+- Administration navigation is rendered only after the server confirms an admin role; never trust a role stored in browser state or supplied by the client.
+- Until the authentication and authorization phase is complete, `/dashboard/*` and `/admin/*` routes display an access-required state and must not expose private records or administrative controls.
 
 ## Delivery phases
 - Phase 0: audit and architecture (this document).
