@@ -25,7 +25,7 @@ type SessionRecord = UserRecord & { session_id: string; expires_at: string };
 const encoder = new TextEncoder();
 const ITERATIONS = 210000;
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
-const json = (data: unknown, status = 200) => Response.json(data, {
+export const json = (data: unknown, status = 200) => Response.json(data, {
   status,
   headers: {
     "Cache-Control": "no-store",
