@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, ShieldAlert, Search, Link2, MessageSquareText, ArrowUpRight, LockKeyhole, Menu, X, Globe2, ScanLine, LoaderCircle, CheckCircle2, AlertTriangle, Home, BookOpen, Flag, Activity, FileText, Info, Mail, LayoutDashboard, Settings, History, Users, ClipboardList, BarChart3, ChevronRight } from "lucide-react";
+import { ShieldCheck, Search, Link2, MessageSquareText, ArrowUpRight, LockKeyhole, Menu, X, Globe2, ScanLine, LoaderCircle, CheckCircle2, AlertTriangle, Home, BookOpen, Flag, Activity, FileText, Info, Mail, LayoutDashboard, Settings, History, Users, ClipboardList, BarChart3, ChevronRight } from "lucide-react";
 import { analyzeMessage, analyzeUrl, type Analysis } from "./lib/analyze";
 
 type Lang = "en" | "sw";
