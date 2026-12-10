@@ -14,24 +14,31 @@
 - The optional scanner API rate limit also requires a KV binding named `RATE_LIMIT` and secret `SCAN_RATE_LIMIT_SECRET`; without both, scanner API rate limiting is disabled.
 - SQL statements use bound parameters.
 - If D1 or required secrets are absent, report submission fails closed with a service-unavailable response.
-- Keep `TURNSTILE_SECRET_KEY`, `REPORT_RATE_LIMIT_SECRET` and `SCAN_RATE_LIMIT_SECRET` in Cloudflare secrets, never in Git.
+- Keep `TURNSTILE_SECRET_KEY`, `REPORT_RATE_LIMIT_SECRET`, `SCAN_RATE_LIMIT_SECRET`, `ADMIN_PASSWORD_HASH`, and `ADMIN_SESSION_SECRET` in Cloudflare secrets, never in Git.
+
+## Administrator authentication and moderation
+- The admin API requires a password-authenticated, revocable D1 session; the browser cannot grant itself an administrator role.
+- Passwords are verified with PBKDF2-HMAC-SHA256 (minimum 210,000 iterations); only the derived hash is configured as a secret. The plaintext password is not stored.
+- Session cookies are Secure, HttpOnly and SameSite=Strict. Only a SHA-256 hash of the random session token is stored in D1.
+- Sessions expire after eight hours and are revoked on sign-out. Changing the configured administrator email invalidates existing sessions.
+- Mutating requests require a CSRF token and same-origin validation.
+- Failed sign-ins are rate-limited to five attempts per client IP in a 15-minute window. The IP is HMACed; the raw IP is not persisted.
+- Moderation transitions are conditional and audit logged. Approval creates a draft; publishing is a separate action.
+- Admin endpoints fail closed when D1 or required authentication secrets are unavailable.
 
 ## Threat intelligence
 - Public API output is restricted to records with `status = 'published'` and a non-null publication timestamp.
 - User-submitted reports must be reviewed before being converted into public threat intelligence.
 - Do not invent incidents, counts, trends or reputation claims.
 
-## Not yet implemented
-- User authentication, email verification and session management.
-- Role-based authorization and admin moderation endpoints.
-- Persistent scan history and saved items.
-- Learning quiz attempts and progress.
-- Complete audit-event capture for moderator actions.
-
-Do not expose admin data or enable admin mutations until authentication, authorization and audit logging are implemented and tested.
+## Remaining security work
+- General user registration, email verification, password reset, user-managed sessions and account recovery are not implemented.
+- Add security tests for the full admin sign-in/session lifecycle before production release.
+- Review session cleanup and rate-limit retention as operational usage grows.
 
 ## Deployment hardening
-- Configure the D1 binding named `DB` and apply all SQL migrations before enabling reporting.
+- Configure the D1 binding named `DB` and apply all SQL migrations before enabling reporting or admin moderation.
 - Configure Turnstile site and secret keys plus `REPORT_RATE_LIMIT_SECRET`.
+- Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` and `ADMIN_SESSION_SECRET` as described in [admin setup](ADMIN_MODERATION_SETUP.md).
 - Keep CSP narrow and review external script allowances.
 - Review dependency vulnerabilities and update dependencies without using `npm audit fix --force`.
