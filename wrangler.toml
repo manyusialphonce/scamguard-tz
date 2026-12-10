@@ -1,3 +1,9 @@
 name = "scamguard-tz"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-10"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "scamguard-tz-db"
+database_id = "9dbc5671-a15b-4f43-afda-7ae3d35d99e9"
+migrations_dir = "migrations"
