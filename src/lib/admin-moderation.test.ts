@@ -30,7 +30,7 @@ function makeDatabase(options: { authenticated?: boolean; changes?: number } = {
 }
 
 function envFor(db: ReturnType<typeof makeDatabase>["db"]) {
-  return { DB: db, ADMIN_EMAIL: email, ADMIN_SESSION_SECRET: "test-session-secret" } as unknown as Parameters<typeof onRequestGet>[0]["env"];
+  return { DB: db, ADMIN_EMAIL: email, ADMIN_SESSION_SECRET: "test-session-secret", ADMIN_PASSWORD_HASH: "test-password-hash" } as unknown as Parameters<typeof onRequestGet>[0]["env"];
 }
 function request(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
