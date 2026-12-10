@@ -22,8 +22,6 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   if (!env.DB) return json({ error: "Moderation service is unavailable." }, 503);
   const auth = await authenticateAdmin(request, env);
   if (!auth) return json({ error: "Administrator sign-in is required." }, 401);
-  const actor = auth.email;
-
   try {
     const result = await env.DB.prepare(
       "SELECT r.id, r.reference_code, r.category, r.channel, r.description, r.region, r.status, r.created_at, " +
