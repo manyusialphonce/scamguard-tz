@@ -7,7 +7,7 @@ This release adds a protected report moderation console and server-side API. Bot
 1. In Cloudflare Zero Trust, create an Access self-hosted application for `scamguard-tz.pages.dev`.
 2. Protect both `/admin*` and `/api/admin/*` on the production hostname. If the Access UI requires separate path applications, create one for each path pattern and apply the same named-administrator Allow policy. Do not protect the public site.
 3. Add an Allow policy limited to the named administrator email addresses. Do not use a public `Everyone` policy.
-4. Keep the Access application enabled for the production hostname. The API independently verifies the `Cf-Access-Jwt-Assertion` signature, issuer, audience, expiry and administrator email allowlist; the edge policy is an additional layer.
+4. Keep the Access application enabled for the production hostname. The API independently verifies the `Cf-Access-Jwt-Assertion` signature, issuer, audience, not-before/expiry claims and administrator email allowlist; the edge policy is an additional layer.
 5. Do not share Access service tokens or administrator credentials in chat or Git.
 
 ## 2. Configure Pages Production variables
