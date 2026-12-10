@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, Search, Link2, MessageSquareText, ArrowUpRight, LockKeyhole, Menu, X, Globe2, ScanLine, LoaderCircle, CheckCircle2, AlertTriangle, House, BookOpen, Flag, Activity, FileText, Info, Mail, LayoutDashboard, Settings, History, Users, ClipboardList, BarChart3, ChevronRight, RefreshCw, Check, XCircle, Send, type LucideIcon } from "lucide-react";
 import { analyzeMessage, analyzeUrl, type Analysis } from "./lib/analyze";
 
@@ -141,7 +141,7 @@ function AdminModeration(){
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
  const active=items.find(item=>item.id===selected)||null;
- const load=async()=>{
+ const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{
    const response=await fetch("/api/admin/reports",{headers:{Accept:"application/json"},credentials:"same-origin"});
@@ -151,8 +151,8 @@ function AdminModeration(){
    if(selected&&!data.items?.some(item=>item.id===selected))setSelected(null);
   }catch(e){setError(e instanceof Error?e.message:"Moderation service is unavailable.");}
   finally{setLoading(false);}
- };
- useEffect(()=>{void load();},[]);
+ },[selected]);
+ useEffect(()=>{void load();},[load]);
  const act=async(payload:Record<string,string>)=>{
   if(busy)return;
   setBusy(true);setError("");setNotice("");
