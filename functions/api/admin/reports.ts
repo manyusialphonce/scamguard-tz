@@ -149,16 +149,19 @@ export const onRequestPatch = async ({ request, env }: { request: Request; env: 
 
   try {
     if (action === "reject") {
-      const result = await env.DB.prepare(
-        "UPDATE scam_reports SET status = 'rejected', reviewed_at = ? " +
-        "WHERE id = ? AND status IN ('pending', 'under_review')"
-      ).bind(now, reportId).run();
-      if (!result.success) return json({ error: "The report could not be updated." }, 503);
-      if ((result.meta?.changes || 0) !== 1) return json({ error: "Report not found or no longer awaiting review." }, 409);
-      await env.DB.prepare(
-        "INSERT INTO audit_logs (id, actor_user_id, action, resource_type, resource_id, metadata_json) " +
-        "VALUES (?, NULL, 'report.rejected', 'scam_report', ?, ?)"
-      ).bind(auditId, reportId, JSON.stringify({ actorEmail: actor })).run();
+      const results = await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE scam_reports SET status = 'rejected', reviewed_at = ? " +
+          "WHERE id = ? AND status IN ('pending', 'under_review')"
+        ).bind(now, reportId),
+        env.DB.prepare(
+          "INSERT INTO audit_logs (id, actor_user_id, action, resource_type, resource_id, metadata_json) " +
+          "SELECT ?, NULL, 'report.rejected', 'scam_report', ?, ? " +
+          "WHERE EXISTS (SELECT 1 FROM scam_reports WHERE id = ? AND status = 'rejected' AND reviewed_at = ?)"
+        ).bind(auditId, reportId, JSON.stringify({ actorEmail: actor }), reportId, now)
+      ]);
+      if (results.some(result => !result.success)) return json({ error: "The report could not be updated." }, 503);
+      if ((results[0]?.meta?.changes || 0) !== 1) return json({ error: "Report not found or no longer awaiting review." }, 409);
       return json({ success: true, action: "rejected", reportId });
     }
 
