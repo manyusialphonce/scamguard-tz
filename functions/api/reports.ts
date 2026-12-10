@@ -33,7 +33,7 @@ const channels = new Set([
   "website", "email", "other"
 ]);
 
-async function verifyTurnstile(token: string, secret: string, ip: string): Promise<boolean> {
+async function verifyTurnstile(token: string, secret: string, ip: string, expectedHostname: string): Promise<boolean> {
   const form = new FormData();
   form.set("secret", secret);
   form.set("response", token);
@@ -43,8 +43,8 @@ async function verifyTurnstile(token: string, secret: string, ip: string): Promi
     body: form
   });
   if (!response.ok) return false;
-  const result = await response.json() as { success?: boolean };
-  return result.success === true;
+  const result = await response.json() as { success?: boolean; hostname?: string };
+  return result.success === true && result.hostname === expectedHostname;
 }
 
 async function hashIp(ip: string, secret: string): Promise<string> {
@@ -101,7 +101,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   try {
-    const verified = await verifyTurnstile(token, env.TURNSTILE_SECRET_KEY, ip);
+    const verified = await verifyTurnstile(token, env.TURNSTILE_SECRET_KEY, ip, new URL(request.url).hostname);
     if (!verified) return json({ error: "Verification failed. Please try again." }, 400);
 
     const subjectHash = await hashIp(ip, env.REPORT_RATE_LIMIT_SECRET);
