@@ -48,5 +48,33 @@ Returns only published threat records. Supports `limit` (1–50), `offset` (0 or
 
 An empty `items` array means there are no currently published alerts; it does not imply there are no scam attempts.
 
-## Not yet available
-Authentication, account registration, email verification, password reset, user scan history, saved items, admin moderation endpoints, notification delivery and learning-progress endpoints are not implemented yet. Database tables for the identity and learning domains are staged in migration 0002; tables alone do not constitute working features.
+## Protected admin moderation
+
+The moderator interface is available at `/admin` and `/admin/reports`. Protect both paths with Cloudflare Access in addition to the API path. The interface supports queue review, reject, approve-to-draft and explicit publish actions. It does not provide general user account management.
+
+These endpoints require Cloudflare Access JWT verification and an exact email match against the server-side `ADMIN_EMAILS` allowlist. Configure Access and Pages variables as described in `docs/ADMIN_MODERATION_SETUP.md`.
+
+### GET /api/admin/reports
+Returns up to 100 reports awaiting review or already verified. Requires a valid administrator Access JWT.
+
+### PATCH /api/admin/reports
+Supports `reject`, `approve` and `publish` actions. Approval creates a linked draft threat; publication is a separate explicit step. All transitions are conditional and audit logged.
+
+Example rejection:
+```json
+{ "action": "reject", "reportId": "<report-id>" }
+```
+
+Example approval:
+```json
+{ "action": "approve", "reportId": "<report-id>", "title": "Reviewed warning title", "summary": "A factual public-facing summary without personal data.", "evidenceNote": "Optional internal note" }
+```
+
+Example publication:
+```json
+{ "action": "publish", "reportId": "<report-id>", "threatId": "<draft-threat-id>" }
+```
+
+## Still not implemented
+
+Public user registration, email verification, password reset, user-managed sessions, scan history, saved items, remaining admin modules (users, content, analytics and audit-log viewer), notification delivery and learning-progress endpoints are not implemented. The new moderation console covers community report moderation only; the wider platform admin console and general user account system are not implemented.

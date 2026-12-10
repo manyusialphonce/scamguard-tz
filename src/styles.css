@@ -96,3 +96,50 @@
 /* Reporting API and anti-abuse verification */
 .turnstile-slot{display:flex;justify-content:flex-start;min-height:66px;margin:18px 0 8px;overflow:hidden}
 .form-error{margin:12px 0;padding:12px 14px;border:1px solid rgba(239,68,68,.35);border-radius:12px;color:#fca5a5;background:rgba(239,68,68,.08);font-size:.9rem}
+
+
+/* Protected administration: moderation console */
+.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 30px}
+.admin-stat{padding:16px;border:1px solid #ffffff16;border-radius:10px;background:#101d2d}
+.admin-stat span{display:block;font:8px 'DM Mono';letter-spacing:.12em;color:#8295a9}
+.admin-stat b{display:block;font-size:25px;color:#72f0c1;margin-top:8px}
+.admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0 0 14px}
+.admin-toolbar p{font-size:10px;color:#91a2b5;margin:6px 0 0}
+.admin-toolbar button,.admin-actions button{display:inline-flex;align-items:center;gap:7px}
+.admin-workspace{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:14px;align-items:start}
+.admin-queue{display:grid;gap:8px;max-height:760px;overflow:auto}
+.admin-report{width:100%;text-align:left;padding:14px;border:1px solid #ffffff16;border-radius:9px;background:#101d2d;color:#dce6ef;cursor:pointer}
+.admin-report:hover,.admin-report.selected{border-color:#72f0c1; background:#122638}
+.admin-report-top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}
+.admin-report-top>b{font:9px 'DM Mono';color:#72f0c1}
+.admin-report>strong{font-size:11px;text-transform:capitalize}
+.admin-report p{font-size:10px;line-height:1.6;color:#a2b1c0;margin:8px 0}
+.admin-report small{font:8px 'DM Mono';color:#8192a6}
+.status-pill{display:inline-flex;padding:5px 7px;border-radius:20px;text-transform:uppercase;font:7px 'DM Mono';letter-spacing:.06em;background:#ffffff12;color:#aab7c5;white-space:nowrap}
+.status-pill.pending,.status-pill.under_review{color:#f4c66f;background:#f4c66f12}
+.status-pill.verified{color:#72f0c1;background:#72f0c112}
+.status-pill.rejected{color:#fca5a5;background:#ef444412}
+.admin-detail{min-height:420px}
+.admin-detail-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.admin-detail-head h2{font-size:20px;margin:9px 0 0}
+.admin-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}
+.admin-meta div{padding:10px;border:1px solid #ffffff12;border-radius:7px}
+.admin-meta dt{font:8px 'DM Mono';color:#8295a9;text-transform:uppercase}
+.admin-meta dd{font-size:10px;color:#e1eaf2;margin:6px 0 0;overflow-wrap:anywhere}
+.admin-detail h3{font:9px 'DM Mono';letter-spacing:.12em;color:#72f0c1;text-transform:uppercase;margin:18px 0 9px}
+.admin-evidence{margin:0;padding:14px;border:1px solid #ffffff18;border-radius:8px;background:#091522;color:#c4d0dc;font-size:11px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-wrap}
+.admin-warning{padding:10px 12px;border-left:2px solid #f4c66f;background:#f4c66f0b;color:#c4b99e;font-size:9px;line-height:1.7}
+.admin-form-divider{border-top:1px solid #ffffff18;margin:22px 0}
+.admin-detail label{display:block;font:8px 'DM Mono';letter-spacing:.1em;color:#91a5b8;margin:13px 0 6px}
+.admin-input,.admin-textarea{width:100%;padding:11px;border:1px solid #ffffff20;border-radius:7px;background:#091522;color:#edf5fa;font:11px Manrope;outline:none}
+.admin-textarea{min-height:110px;resize:vertical;line-height:1.7}
+.admin-textarea.compact{min-height:68px}
+.admin-input:focus,.admin-textarea:focus{border-color:#72f0c1}
+.admin-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.danger-btn{padding:10px 12px;border:1px solid #ef777744;border-radius:7px;background:#ef444410;color:#ffaaaa;font:700 10px Manrope;cursor:pointer}
+.danger-btn:disabled,.admin-actions button:disabled{opacity:.45;cursor:not-allowed}
+.admin-success,.admin-error{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border-radius:8px;margin:12px 0;font-size:10px;line-height:1.6}
+.admin-success{border:1px solid #72f0c144;background:#72f0c10b;color:#72f0c1}
+.admin-error{border:1px solid #ef777744;background:#ef444410;color:#ffaaaa}
+@media(max-width:850px){.admin-workspace{grid-template-columns:1fr}.admin-queue{max-height:360px}}
+@media(max-width:520px){.admin-stats{gap:6px}.admin-stat{padding:11px}.admin-stat span{font-size:7px}.admin-stat b{font-size:20px}.admin-toolbar{align-items:flex-start}.admin-detail{padding:16px}.admin-meta{gap:7px}.admin-meta div{padding:8px}}
