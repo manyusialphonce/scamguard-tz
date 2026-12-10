@@ -102,9 +102,11 @@ export async function authenticateAdmin(request: Request, env: AdminEnv): Promis
   const configuredEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
   if (!configuredEmail) return null;
   const credentialFingerprint = await sha256(env.ADMIN_PASSWORD_HASH);
-  const session = await env.DB.prepare("SELECT id, csrf_token, expires_at, admin_email AS email FROM admin_sessions WHERE token_hash = ? AND admin_email = ? AND credential_fingerprint = ? AND expires_at > ?").bind(tokenHash, configuredEmail, credentialFingerprint, new Date().toISOString()).first<SessionRow>();
-  if (!session) return null;
-  return { email: session.email, session };
+  try {
+    const session = await env.DB.prepare("SELECT id, csrf_token, expires_at, admin_email AS email FROM admin_sessions WHERE token_hash = ? AND admin_email = ? AND credential_fingerprint = ? AND expires_at > ?").bind(tokenHash, configuredEmail, credentialFingerprint, new Date().toISOString()).first<SessionRow>();
+    if (!session) return null;
+    return { email: session.email, session };
+  } catch { return null; }
 }
 export async function requireCsrf(request: Request, session: SessionRow): Promise<boolean> {
   if (!validOrigin(request)) return false;
@@ -153,6 +155,8 @@ export async function logoutAdmin(request: Request, env: AdminEnv): Promise<Resp
   });
 }
 export async function sessionStatus(request: Request, env: AdminEnv): Promise<Response> {
-  const auth = await authenticateAdmin(request, env);
-  return json(auth ? { authenticated: true, email: auth.email, csrfToken: auth.session.csrf_token, expiresAt: auth.session.expires_at } : { authenticated: false });
+  try {
+    const auth = await authenticateAdmin(request, env);
+    return json(auth ? { authenticated: true, email: auth.email, csrfToken: auth.session.csrf_token, expiresAt: auth.session.expires_at } : { authenticated: false });
+  } catch { return json({ error: "Administrator authentication is temporarily unavailable." }, 503); }
 }
