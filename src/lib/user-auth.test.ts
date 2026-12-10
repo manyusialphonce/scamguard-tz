@@ -112,12 +112,37 @@ describe("public user sign-in and sessions", () => {
       request: makeRequest("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
       env: envFor(db)
     });
-    const body = await response.json() as { authenticated?: boolean; user?: { displayName?: string } };
+    const body = await response.json() as { authenticated?: boolean; role?: string; redirectTo?: string; user?: { displayName?: string } };
     expect(response.status).toBe(200);
     expect(body.authenticated).toBe(true);
+    expect(body.role).toBe("user");
+    expect(body.redirectTo).toBe("/dashboard");
     expect(body.user?.displayName).toBe("Test Member");
     expect(response.headers.get("Set-Cookie")).toContain("HttpOnly");
     expect(statements.some(item => item.query.includes("INSERT INTO auth_sessions"))).toBe(true);
+  });
+
+  it("routes the configured administrator identity through the admin verifier", async () => {
+    const passwordHash = await makeHash(password);
+    const { db, statements } = makeDb();
+    const adminEnv = {
+      ...envFor(db),
+      ADMIN_EMAIL: "admin@scamguard.test",
+      ADMIN_PASSWORD_HASH: passwordHash,
+      ADMIN_SESSION_SECRET: "test-admin-session-secret-with-at-least-32-bytes"
+    } as unknown as Parameters<typeof login>[0]["env"];
+    const response = await login({
+      request: makeRequest("/api/auth/login", { method: "POST", body: JSON.stringify({ email: "ADMIN@SCAMGUARD.TEST", password }) }),
+      env: adminEnv
+    });
+    const body = await response.json() as { authenticated?: boolean; role?: string; redirectTo?: string; email?: string };
+    expect(response.status).toBe(200);
+    expect(body.authenticated).toBe(true);
+    expect(body.role).toBe("admin");
+    expect(body.redirectTo).toBe("/admin");
+    expect(body.email).toBe("admin@scamguard.test");
+    expect(response.headers.get("Set-Cookie")).toContain("sg_admin_session=");
+    expect(statements.some(item => item.query.includes("FROM users WHERE email"))).toBe(false);
   });
 
   it("rejects incorrect credentials with a generic response", async () => {
