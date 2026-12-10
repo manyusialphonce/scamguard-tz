@@ -1,3 +1,4 @@
+import type { UserAuthEnv } from "../../functions/_lib/user-auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onRequestPost as register } from "../../functions/api/auth/register";
 import { onRequestPost as login } from "../../functions/api/auth/login";
@@ -44,7 +45,7 @@ function makeDb(options: { user?: Record<string, unknown> | null; session?: Reco
 const envFor = (db: ReturnType<typeof makeDb>["db"]) => ({
   DB: db,
   USER_SESSION_SECRET: "test-user-session-secret-with-at-least-32-bytes"
-});
+} as unknown as UserAuthEnv);
 function makeRequest(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   if (!headers.has("Origin")) headers.set("Origin", "https://scamguard-tz.pages.dev");
