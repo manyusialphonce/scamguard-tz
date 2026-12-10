@@ -1,4 +1,4 @@
-import { json, loginAdmin, logoutAdmin, sessionStatus, type AdminEnv } from "./auth";
+import { loginAdmin, logoutAdmin, sessionStatus, type AdminEnv } from "./auth";
 
 export const onRequestGet = async ({ request, env }: { request: Request; env: AdminEnv }) =>
   sessionStatus(request, env);
