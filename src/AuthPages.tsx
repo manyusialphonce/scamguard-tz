@@ -26,7 +26,6 @@ export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "regis
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const isRegister = mode === "register";
 
   useEffect(() => {
@@ -103,7 +102,6 @@ export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "regis
         {isRegister && <label className="auth-field"><span>Confirm password</span><div className="auth-input-wrap"><LockKeyhole size={17}/><input type={showPassword ? "text" : "password"} autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} placeholder="Enter your password again" minLength={12} maxLength={128} required/></div></label>}
         {isRegister && <p className="auth-hint">Use 12–128 characters. A unique passphrase is easier to remember and harder to guess.</p>}
         {error && <div className="auth-alert" role="alert">{error}</div>}
-        {notice && <div className="auth-success" role="status">{notice}</div>}
         <button className="primary-btn auth-submit" type="submit" disabled={busy || !email.trim() || password.length < (isRegister ? 12 : 1) || (isRegister && (!displayName.trim() || !confirmation))}>{busy?<LoaderCircle className="spin" size={17}/>:<ArrowRight size={17}/>} {busy ? (isRegister ? "Creating account…" : "Signing in…") : (isRegister ? "Create account" : "Sign in securely")}</button>
         <div className="auth-switch">{isRegister ? "Already have an account?" : "New to SCAMGUARD TZ?"} <a href={isRegister ? "/login" : "/register"} onClick={e=>{e.preventDefault();navigate(isRegister?"/login":"/register");}}>{isRegister ? "Sign in" : "Create an account"}</a></div>
         <p className="auth-legal">By continuing, you agree to use SCAMGUARD TZ responsibly. Do not submit other people's private information.</p>
