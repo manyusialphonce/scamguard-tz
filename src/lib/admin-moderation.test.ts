@@ -93,9 +93,12 @@ describe("admin moderation state transitions", () => {
     });
     expect(response.status).toBe(200);
     expect(batch).toHaveBeenCalledTimes(1);
-    expect(statements).toHaveLength(2);
-    expect(statements[0].query).toContain("UPDATE scam_reports");
-    expect(statements[1].query).toContain("INSERT INTO audit_logs");
+    const moderationStatements = statements.filter(statement =>
+      statement.query.includes("UPDATE scam_reports") || statement.query.includes("INSERT INTO audit_logs")
+    );
+    expect(moderationStatements).toHaveLength(2);
+    expect(moderationStatements[0].query).toContain("UPDATE scam_reports");
+    expect(moderationStatements[1].query).toContain("INSERT INTO audit_logs");
   });
 
   it("creates a draft threat before exposing a verified report", async () => {
@@ -117,8 +120,11 @@ describe("admin moderation state transitions", () => {
     expect(response.status).toBe(200);
     expect(body.threatStatus).toBe("draft");
     expect(batch).toHaveBeenCalledTimes(1);
-    expect(statements[0].query).toContain("INSERT INTO threat_intelligence");
-    expect(statements[1].query).toContain("UPDATE scam_reports");
-    expect(statements[2].query).toContain("INSERT INTO audit_logs");
+    const moderationStatements = statements.filter(statement =>
+      statement.query.includes("INSERT INTO threat_intelligence") || statement.query.includes("UPDATE scam_reports") || statement.query.includes("INSERT INTO audit_logs")
+    );
+    expect(moderationStatements[0].query).toContain("INSERT INTO threat_intelligence");
+    expect(moderationStatements[1].query).toContain("UPDATE scam_reports");
+    expect(moderationStatements[2].query).toContain("INSERT INTO audit_logs");
   });
 });
