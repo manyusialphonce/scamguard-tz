@@ -131,7 +131,7 @@ function ThreatsPage(){
  </>;
 }
 type ModerationReport = {id:string;reference_code:string;category:string;channel:string;description:string;region:string|null;status:string;created_at:string;published_threat_id:string|null;published_threat_status:string|null};
-function AdminModeration(){
+function AdminModeration({onSignedOut}:{onSignedOut:()=>void}){
  const [items,setItems]=useState<ModerationReport[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -165,7 +165,13 @@ function AdminModeration(){
   return ()=>{active=false;};
  },[load]);
  const signOut=async()=>{
-  try{await fetch("/api/admin/session",{method:"DELETE",credentials:"same-origin",headers:{"X-CSRF-Token":csrfToken,Accept:"application/json"}});}finally{setAuthenticated(false);setCsrfToken("");setItems([]);setSelected(null);}
+  try{
+   const response=await fetch("/api/admin/session",{method:"DELETE",credentials:"same-origin",headers:{"X-CSRF-Token":csrfToken,Accept:"application/json"}});
+   if(!response.ok)throw new Error("Could not revoke the administrator session safely.");
+   setAuthenticated(false);setCsrfToken("");setItems([]);setSelected(null);
+   onSignedOut();
+   go("/");
+  }catch(e){setError(e instanceof Error?e.message:"Could not sign out safely.");}
  };
  const act=async(payload:Record<string,string>)=>{
   if(busy)return;
@@ -200,7 +206,7 @@ function AdminModeration(){
  </>;
 }
 
-function GenericPage({path}:{path:string}){if(path==="/intelligence")return <><PageHead eyebrow="THREAT RESEARCH" title="Threat intelligence." sub="Transparent intelligence requires trusted sources, provenance, timestamps and review."/><div className="module-grid"><article className="module-card"><Activity/><h3>Source monitoring</h3><p>External threat feeds are not connected yet.</p></article><article className="module-card"><BarChart3/><h3>Trend analysis</h3><p>Analytics will appear when verified reports and data pipelines exist.</p></article><article className="module-card"><ClipboardList/><h3>Evidence and review</h3><p>Threat claims must be traceable to reviewed evidence.</p></article></div></>;if(path==="/resources")return <><PageHead eyebrow="HELPFUL LINKS" title="Safety resources." sub="Use official channels to verify, report and secure your accounts."/><div className="resource-list"><a href="https://www.tcra.go.tz/" target="_blank" rel="noreferrer">Tanzania Communications Regulatory Authority <ArrowUpRight/></a><a href="https://www.bot.go.tz/" target="_blank" rel="noreferrer">Bank of Tanzania <ArrowUpRight/></a><a href="https://www.polisi.go.tz/" target="_blank" rel="noreferrer">Tanzania Police Force <ArrowUpRight/></a></div></>;if(path==="/about")return <><PageHead eyebrow="ABOUT THE PROJECT" title="Safer digital decisions for everyone." sub="SCAMGUARD TZ is an independent digital-safety project focused on scam awareness, transparent checks and practical education in Tanzania."/><div className="panel"><h2>Our principles</h2><ul><li>Never invent threat statistics or confirmed incidents.</li><li>Explain what a scan checks and what it cannot establish.</li><li>Protect sensitive information and minimise data collection.</li><li>Encourage verification through official channels.</li></ul></div></>;if(path==="/contact")return <><PageHead eyebrow="GET IN TOUCH" title="Contact SCAMGUARD TZ." sub="For project questions and collaboration enquiries."/><div className="panel"><p>Contact details will be published here when an official support channel is configured.</p><p>Do not send passwords, PINs, OTPs or sensitive financial information.</p></div></>;if(path==="/admin"||path==="/admin/reports")return <AdminModeration/>;if(path.startsWith("/admin")||path.startsWith("/dashboard"))return <><PageHead eyebrow="RESTRICTED AREA" title="Account access required." sub="This workspace is not part of the public SCAMGUARD TZ experience."/><div className="notice"><LockKeyhole/><div><b>Private workspace — access disabled</b><p>User accounts, dashboard access and the remaining administration modules are not implemented yet. The report moderation console requires administrator sign-in.</p><Link to="/" className="secondary-btn">Return to public home</Link></div></div></>;return <><PageHead eyebrow="SCAMGUARD TZ" title="Page not found." sub="The requested page does not exist."/><Link to="/" className="primary-btn">Return home</Link></>}
+function GenericPage({path,onSignedOut}:{path:string;onSignedOut:()=>void}){if(path==="/intelligence")return <><PageHead eyebrow="THREAT RESEARCH" title="Threat intelligence." sub="Transparent intelligence requires trusted sources, provenance, timestamps and review."/><div className="module-grid"><article className="module-card"><Activity/><h3>Source monitoring</h3><p>External threat feeds are not connected yet.</p></article><article className="module-card"><BarChart3/><h3>Trend analysis</h3><p>Analytics will appear when verified reports and data pipelines exist.</p></article><article className="module-card"><ClipboardList/><h3>Evidence and review</h3><p>Threat claims must be traceable to reviewed evidence.</p></article></div></>;if(path==="/resources")return <><PageHead eyebrow="HELPFUL LINKS" title="Safety resources." sub="Use official channels to verify, report and secure your accounts."/><div className="resource-list"><a href="https://www.tcra.go.tz/" target="_blank" rel="noreferrer">Tanzania Communications Regulatory Authority <ArrowUpRight/></a><a href="https://www.bot.go.tz/" target="_blank" rel="noreferrer">Bank of Tanzania <ArrowUpRight/></a><a href="https://www.polisi.go.tz/" target="_blank" rel="noreferrer">Tanzania Police Force <ArrowUpRight/></a></div></>;if(path==="/about")return <><PageHead eyebrow="ABOUT THE PROJECT" title="Safer digital decisions for everyone." sub="SCAMGUARD TZ is an independent digital-safety project focused on scam awareness, transparent checks and practical education in Tanzania."/><div className="panel"><h2>Our principles</h2><ul><li>Never invent threat statistics or confirmed incidents.</li><li>Explain what a scan checks and what it cannot establish.</li><li>Protect sensitive information and minimise data collection.</li><li>Encourage verification through official channels.</li></ul></div></>;if(path==="/contact")return <><PageHead eyebrow="GET IN TOUCH" title="Contact SCAMGUARD TZ." sub="For project questions and collaboration enquiries."/><div className="panel"><p>Contact details will be published here when an official support channel is configured.</p><p>Do not send passwords, PINs, OTPs or sensitive financial information.</p></div></>;if(path==="/admin"||path==="/admin/reports")return <AdminModeration onSignedOut={onSignedOut}/>;if(path.startsWith("/admin")||path.startsWith("/dashboard"))return <><PageHead eyebrow="RESTRICTED AREA" title="Account access required." sub="This workspace is not part of the public SCAMGUARD TZ experience."/><div className="notice"><LockKeyhole/><div><b>Private workspace — access disabled</b><p>User accounts, dashboard access and the remaining administration modules are not implemented yet. The report moderation console requires administrator sign-in.</p><Link to="/" className="secondary-btn">Return to public home</Link></div></div></>;return <><PageHead eyebrow="SCAMGUARD TZ" title="Page not found." sub="The requested page does not exist."/><Link to="/" className="primary-btn">Return home</Link></>}
 export default function App(){
  const [path,setPath]=useState(window.location.pathname);
  const [lang,setLang]=useState<Lang>("en");
@@ -266,6 +272,6 @@ export default function App(){
  else if(path==="/login")page=<UserAuthPage key="login" mode="login" onAuthenticated={handleAuthenticated}/>;
  else if(path==="/register")page=<UserAuthPage key="register" mode="register" onAuthenticated={handleAuthenticated}/>;
  else if(path==="/dashboard"||path.startsWith("/dashboard/"))page=<UserDashboard user={user} onSignedOut={handleSignedOut}/>;
- else page=<GenericPage path={path}/>;
+ else page=<GenericPage path={path} onSignedOut={handleSignedOut}/>;
  return <Shell path={path} lang={lang} setLang={setLang} user={user}>{page}</Shell>;
 }
