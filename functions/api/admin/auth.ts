@@ -94,7 +94,9 @@ export async function authenticateAdmin(request: Request, env: AdminEnv): Promis
   const token = cookie(request, "sg_admin_session");
   if (!token || token.length > 100) return null;
   const tokenHash = await sha256(token);
-  const session = await env.DB.prepare("SELECT id, csrf_token, expires_at, admin_email AS email FROM admin_sessions WHERE token_hash = ? AND expires_at > ?").bind(tokenHash, new Date().toISOString()).first<SessionRow>();
+  const configuredEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!configuredEmail) return null;
+  const session = await env.DB.prepare("SELECT id, csrf_token, expires_at, admin_email AS email FROM admin_sessions WHERE token_hash = ? AND admin_email = ? AND expires_at > ?").bind(tokenHash, configuredEmail, new Date().toISOString()).first<SessionRow>();
   if (!session) return null;
   return { email: session.email, session };
 }
