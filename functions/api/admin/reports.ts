@@ -36,6 +36,7 @@ type ReportRow = {
   region: string | null;
   status: string;
   created_at: string;
+  published_threat_id: string | null;
 };
 
 const json = (data: unknown, status = 200) => Response.json(data, {
@@ -109,7 +110,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
 
   try {
     const result = await env.DB.prepare(
-      "SELECT id, reference_code, category, channel, description, region, status, created_at " +
+      "SELECT id, reference_code, category, channel, description, region, status, created_at, published_threat_id " +
       "FROM scam_reports WHERE status IN ('pending', 'under_review', 'verified') " +
       "ORDER BY created_at ASC LIMIT 100"
     ).all<ReportRow>();
