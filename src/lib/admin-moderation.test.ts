@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onRequestGet, onRequestPatch } from "../../functions/api/admin/reports";
+import { onRequestDelete, onRequestGet as onSessionGet, onRequestPost } from "../../functions/api/admin/session";
 
 const email = "moderator@example.test";
 const sessionToken = "opaque-test-session-token";
@@ -126,5 +127,82 @@ describe("admin moderation state transitions", () => {
     expect(moderationStatements[0].query).toContain("INSERT INTO threat_intelligence");
     expect(moderationStatements[1].query).toContain("UPDATE scam_reports");
     expect(moderationStatements[2].query).toContain("INSERT INTO audit_logs");
+  });
+});
+
+
+async function makePasswordHash(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const digest = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 210000 }, key, 256));
+  const encode = (value: Uint8Array) => btoa(String.fromCharCode(...value)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return "pbkdf2$210000$" + encode(salt) + "$" + encode(digest);
+}
+
+describe("administrator session lifecycle", () => {
+  const password = "A-long-unique-test-password-2026";
+
+  it("creates a secure, revocable session for valid credentials", async () => {
+    const { db, statements } = makeDatabase();
+    const passwordHash = await makePasswordHash(password);
+    const response = await onRequestPost({
+      request: new Request("https://scamguard-tz.pages.dev/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://scamguard-tz.pages.dev", "CF-Connecting-IP": "192.0.2.10" },
+        body: JSON.stringify({ email, password })
+      }),
+      env: { DB: db, ADMIN_EMAIL: email, ADMIN_PASSWORD_HASH: passwordHash, ADMIN_SESSION_SECRET: "test-session-secret" } as unknown as Parameters<typeof onRequestPost>[0]["env"]
+    });
+    const body = await response.json() as { authenticated?: boolean; csrfToken?: string };
+    expect(response.status).toBe(200);
+    expect(body.authenticated).toBe(true);
+    expect(body.csrfToken).toBeTruthy();
+    expect(response.headers.get("Set-Cookie")).toContain("HttpOnly");
+    expect(response.headers.get("Set-Cookie")).toContain("Secure");
+    expect(response.headers.get("Set-Cookie")).toContain("SameSite=Strict");
+    expect(statements.some(statement => statement.query.includes("INSERT INTO admin_sessions"))).toBe(true);
+  });
+
+  it("rejects incorrect credentials and records a failed attempt", async () => {
+    const { db, statements } = makeDatabase();
+    const passwordHash = await makePasswordHash(password);
+    const response = await onRequestPost({
+      request: new Request("https://scamguard-tz.pages.dev/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://scamguard-tz.pages.dev", "CF-Connecting-IP": "192.0.2.11" },
+        body: JSON.stringify({ email, password: "incorrect-password-value" })
+      }),
+      env: { DB: db, ADMIN_EMAIL: email, ADMIN_PASSWORD_HASH: passwordHash, ADMIN_SESSION_SECRET: "test-session-secret" } as unknown as Parameters<typeof onRequestPost>[0]["env"]
+    });
+    expect(response.status).toBe(401);
+    expect(statements.some(statement => statement.query.includes("INSERT INTO admin_login_attempts"))).toBe(true);
+    expect(statements.some(statement => statement.query.includes("INSERT INTO admin_sessions"))).toBe(false);
+  });
+
+  it("returns the active session and CSRF token to the signed-in browser", async () => {
+    const { db } = makeDatabase();
+    const response = await onSessionGet({
+      request: request("/api/admin/session"),
+      env: envFor(db)
+    });
+    const body = await response.json() as { authenticated?: boolean; csrfToken?: string; email?: string };
+    expect(response.status).toBe(200);
+    expect(body.authenticated).toBe(true);
+    expect(body.csrfToken).toBe(csrfToken);
+    expect(body.email).toBe(email);
+  });
+
+  it("revokes the session on sign-out", async () => {
+    const { db, statements } = makeDatabase();
+    const response = await onRequestDelete({
+      request: request("/api/admin/session", {
+        method: "DELETE",
+        headers: { Origin: "https://scamguard-tz.pages.dev", "X-CSRF-Token": csrfToken }
+      }),
+      env: envFor(db)
+    });
+    expect(response.status).toBe(200);
+    expect(statements.some(statement => statement.query.includes("DELETE FROM admin_sessions"))).toBe(true);
+    expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
   });
 });
