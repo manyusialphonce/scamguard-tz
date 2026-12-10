@@ -205,8 +205,16 @@ export default function App(){
  const [path,setPath]=useState(window.location.pathname);
  const [lang,setLang]=useState<Lang>("en");
  const [user,setUser]=useState<UserProfile|null>(null);
- const handleAuthenticated=useCallback((profile:UserProfile|null)=>setUser(profile),[]);
- const handleSignedOut=useCallback(()=>setUser(null),[]);
+ const [authRole,setAuthRole]=useState<"admin"|"user"|null>(null);
+ const [authReady,setAuthReady]=useState(false);
+ const handleAuthenticated=useCallback((profile:UserProfile|null)=>{
+  setUser(profile);
+  setAuthRole(profile?"user":"admin");
+ },[]);
+ const handleSignedOut=useCallback(()=>{
+  setUser(null);
+  setAuthRole(null);
+ },[]);
  useEffect(()=>{
   const update=()=>setPath(window.location.pathname);
   window.addEventListener("popstate",update);
@@ -215,12 +223,42 @@ export default function App(){
  useEffect(()=>{
   let active=true;
   fetch("/api/auth/session",{credentials:"same-origin",headers:{Accept:"application/json"}})
-   .then(async response=>{const data=await response.json() as {authenticated?:boolean;user?:UserProfile};if(active&&response.ok&&data.authenticated&&data.user)setUser(data.user);})
-   .catch(()=>undefined);
+   .then(async response=>{
+    const data=await response.json() as {authenticated?:boolean;role?:"admin"|"user";redirectTo?:string;user?:UserProfile};
+    if(!active||!response.ok||!data.authenticated||!data.role)return;
+    setAuthRole(data.role);
+    if(data.role==="user"&&data.user)setUser(data.user);
+    const currentPath=window.location.pathname;
+    if(currentPath==="/"||currentPath==="/login"||currentPath==="/register"){
+     go(data.redirectTo||(data.role==="admin"?"/admin":"/dashboard"));
+    }
+   })
+   .catch(()=>undefined)
+   .finally(()=>{if(active)setAuthReady(true);});
   return()=>{active=false;};
  },[]);
+ useEffect(()=>{
+  if(!authReady)return;
+  if(authRole&&(path==="/"||path==="/login"||path==="/register")){
+   go(authRole==="admin"?"/admin":"/dashboard");
+   return;
+  }
+  if(authRole==="user"&&path.startsWith("/admin")){
+   go("/dashboard");
+   return;
+  }
+  if(authRole==="admin"&&path.startsWith("/dashboard")){
+   go("/admin");
+   return;
+  }
+  if(!authRole&&path.startsWith("/dashboard")){
+   go("/login");
+  }
+ },[authReady,authRole,path]);
  let page;
- if(path==="/")page=<Home/>;
+ if(path==="/"&&!authReady)page=<section className="auth-loading"><LoaderCircle className="spin"/><span>Checking your session…</span></section>;
+ else if(path==="/"&&authRole)page=<section className="auth-loading"><LoaderCircle className="spin"/><span>Opening your workspace…</span></section>;
+ else if(path==="/")page=<Home/>;
  else if(path==="/scan")page=<Scanner/>;
  else if(path==="/report-scam")page=<ReportForm/>;
  else if(path==="/learn")page=<Learning/>;
