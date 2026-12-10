@@ -26,7 +26,16 @@
 - Moderation transitions are conditional and audit logged. Approval creates a draft; publishing is a separate action.
 - Admin endpoints fail closed when D1 or required authentication secrets are unavailable.
 
-## Public user authentication\n- Public registration always assigns the `user` role server-side; request bodies cannot choose a role.\n- Passwords are hashed with PBKDF2-HMAC-SHA256 at 100,000 iterations, the current Cloudflare Workers runtime ceiling; this is a platform-constrained compromise below current OWASP recommendations. Strong unique passwords and strict rate limits are required, with a future migration to a managed identity provider or vetted memory-hard KDF planned. Plaintext passwords are never persisted.\n- User session cookies are Secure, HttpOnly and SameSite=Lax. Only SHA-256 hashes of opaque random tokens are stored in D1. Sessions expire after seven days and are revoked on sign-out.\n- Registration and login have server-side per-IP rate limits. Client IP addresses are HMACed with `USER_SESSION_SECRET`; raw addresses are not stored.\n- User sessions use a distinct cookie and secret from administrator sessions. The shared sign-in endpoint selects the authentication verifier using the configured administrator email; the server never trusts a client-supplied role. User registration always creates only `user` accounts.\n- Mutating account endpoints enforce same-origin validation. Future private user APIs must independently enforce the authenticated user ID on the server.\n- Email verification and password reset are not implemented. New accounts remain marked unverified; do not describe them as verified or rely on unverified email for account recovery.\n\n## Threat intelligence
+## Public user authentication
+- Public registration always assigns the `user` role server-side; request bodies cannot choose a role.
+- Passwords are hashed with PBKDF2-HMAC-SHA256 at 100,000 iterations, the current Cloudflare Workers runtime ceiling; this is a platform-constrained compromise below current OWASP recommendations. Strong unique passwords and strict rate limits are required, with a future migration to a managed identity provider or vetted memory-hard KDF planned. Plaintext passwords are never persisted.
+- User session cookies are Secure, HttpOnly and SameSite=Lax. Only SHA-256 hashes of opaque random tokens are stored in D1. Sessions expire after seven days and are revoked on sign-out.
+- Registration and login have server-side per-IP rate limits. Client IP addresses are HMACed with `USER_SESSION_SECRET`; raw addresses are not stored.
+- User sessions use a distinct cookie and secret from administrator sessions. The shared sign-in endpoint selects the authentication verifier using the configured administrator email; the server never trusts a client-supplied role. User registration always creates only `user` accounts.
+- Mutating account endpoints enforce same-origin validation. Future private user APIs must independently enforce the authenticated user ID on the server.
+- Email verification and password reset are not implemented. New accounts remain marked unverified; do not describe them as verified or rely on unverified email for account recovery.
+
+## Threat intelligence
 - Public API output is restricted to records with `status = 'published'` and a non-null publication timestamp.
 - User-submitted reports must be reviewed before being converted into public threat intelligence.
 - Do not invent incidents, counts, trends or reputation claims.
