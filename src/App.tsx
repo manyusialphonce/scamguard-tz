@@ -275,6 +275,6 @@ export default function App(){
  else if(path==="/login")page=<UserAuthPage key="login" mode="login" onAuthenticated={handleAuthenticated}/>;
  else if(path==="/register")page=<UserAuthPage key="register" mode="register" onAuthenticated={handleAuthenticated}/>;
  else if(path==="/dashboard"||path.startsWith("/dashboard/"))page=<UserDashboard user={user} onSignedOut={handleSignedOut}/>;
- else page=<GenericPage path={path}/>;
+ else page=<GenericPage path={path} onSignedOut={handleSignedOut}/>;
  return <Shell path={path} lang={lang} setLang={setLang} user={user}>{page}</Shell>;
 }
