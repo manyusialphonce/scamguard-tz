@@ -67,7 +67,7 @@ function envFor(db: ReturnType<typeof makeDatabase>["db"]) {
     CF_ACCESS_TEAM_DOMAIN: teamDomain,
     CF_ACCESS_AUD: audience,
     ADMIN_EMAILS: email
-  } as Parameters<typeof onRequestGet>[0]["env"];
+  } as unknown as Parameters<typeof onRequestGet>[0]["env"];
 }
 
 afterEach(() => {
