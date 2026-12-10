@@ -28,7 +28,7 @@ export function analyzeUrl(input: string): Analysis {
   try { url = new URL(raw); } catch { return invalidUrl("Enter a complete URL, including https:// or http://."); }
   if (!["http:", "https:"].includes(url.protocol)) return invalidUrl("Only HTTP and HTTPS web addresses can be analysed.");
   if (!url.hostname || !url.hostname.includes(".")) return invalidUrl("The address must contain a valid public hostname.");
-  const host = url.hostname.toLowerCase().replace(/\\.$/, "");
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
   const findings: Finding[] = [];
   const checks: ScanCheck[] = [
     { name: "Input validation", status: "passed", detail: "A complete HTTP/HTTPS URL was parsed successfully." },
@@ -40,12 +40,12 @@ export function analyzeUrl(input: string): Analysis {
   if (url.username || url.password) add("Credentials embedded in URL", "The address contains a username or password before the hostname. Do not open or share it until you understand why.", 40, "deception");
   if (host.split(".").some(part => part.startsWith("xn--"))) add("Punycode hostname", "The hostname contains an internationalized label. Some look-alike domains use similar characters; inspect the spelling carefully.", 25, "deception");
   if (shorteners.has(host)) add("Shortened link", "The short URL hides its final destination. Verify the destination through a trusted channel before opening it.", 25, "deception");
-  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host)) add("IP address used as hostname", "The link points directly to an IP address instead of a recognisable domain. This is unusual for many consumer services.", 25, "domain");
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add("IP address used as hostname", "The link points directly to an IP address instead of a recognisable domain. This is unusual for many consumer services.", 25, "domain");
   if (host.split(".").length > 4) add("Deeply nested hostname", "Several subdomain levels can make the actual registered domain harder to recognise. Read the hostname from right to left.", 15, "deception");
   if (host.length > 55) add("Unusually long hostname", "A long hostname can obscure the organisation's real domain. Compare it with the organisation's official address.", 15, "domain");
   const hostLabels = host.split(".");
   if (hostLabels.length >= 2 && suspiciousTerms.some(term => hostLabels.slice(0, -1).join(".").includes(term))) add("Sensitive-action wording in hostname", "The hostname includes wording commonly used in login, verification or account messages. Such wording does not establish legitimacy.", 15, "deception");
-  if (/[\\u0000-\\u0020]/.test(raw)) add("Whitespace or control characters", "The supplied address contains whitespace or control characters. Check for accidental copy/paste changes.", 10, "content");
+  if (/[\u0000-\u0020]/.test(raw)) add("Whitespace or control characters", "The supplied address contains whitespace or control characters. Check for accidental copy/paste changes.", 10, "content");
   const params = [...url.searchParams.keys()].map(k => k.toLowerCase());
   if (params.some(k => ["token", "session", "password", "otp", "code", "auth"].includes(k))) add("Sensitive-looking query parameter", "The URL contains a parameter name associated with credentials or session data. Avoid sharing the full URL publicly.", 15, "content");
   if (findings.length === 0) checks.push({ name: "Known URL indicators", status: "passed", detail: "No indicators in this scanner's current local rule set were detected." });
@@ -66,9 +66,9 @@ export function analyzeMessage(input: string): Analysis {
   const findings: Finding[] = [];
   const matched = messageTerms.filter(word => text.includes(word));
   if (matched.length) findings.push({ title: "Urgency or financial-service language", detail: `Detected terms: ${matched.slice(0, 8).join(", ")}. Scammers may use urgency or familiar financial brands to gain trust.`, weight: Math.min(30, 10 + matched.length * 4), category: "content" });
-  if (/\\b(otp|one[ -]?time password|pin|password|passcode)\\b/i.test(text)) findings.push({ title: "Credential-related request", detail: "Never disclose an OTP, PIN or password to someone who contacts you.", weight: 35, category: "deception" });
-  if (/https?:\\/\\/|www\\./i.test(text)) findings.push({ title: "Contains a web link", detail: "Unexpected links can lead to imitation sign-in pages or harmful downloads. Inspect the link separately.", weight: 20, category: "content" });
-  if (/\\b(send|pay|tuma|lipa|transfer)\\b.{0,55}\\b(now|immediately|haraka|leo|within)\\b/i.test(text)) findings.push({ title: "Urgent payment language", detail: "Pressure to transfer money quickly is a common social-engineering pattern.", weight: 20, category: "deception" });
+  if (/\b(otp|one[ -]?time password|pin|password|passcode)\b/i.test(text)) findings.push({ title: "Credential-related request", detail: "Never disclose an OTP, PIN or password to someone who contacts you.", weight: 35, category: "deception" });
+  if (/https?:\/\/|www\./i.test(text)) findings.push({ title: "Contains a web link", detail: "Unexpected links can lead to imitation sign-in pages or harmful downloads. Inspect the link separately.", weight: 20, category: "content" });
+  if (/\b(send|pay|tuma|lipa|transfer)\b.{0,55}\b(now|immediately|haraka|leo|within)\b/i.test(text)) findings.push({ title: "Urgent payment language", detail: "Pressure to transfer money quickly is a common social-engineering pattern.", weight: 20, category: "deception" });
   const score = Math.min(100, findings.reduce((sum, finding) => sum + finding.weight, 0));
   const level = scoreLevel(score);
   return { level, score, findings, checks: [
