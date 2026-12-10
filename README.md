@@ -7,6 +7,7 @@ SCAMGUARD TZ is an independent, Tanzania-focused digital-safety platform for ins
 
 ## Current capabilities
 - URL and scam-message analysis using deterministic local rules.
+- Optional, explicit-consent Google Web Risk URL reputation checks; provider credentials remain server-side and external lookups fail closed without rate-limit controls.
 - URL inspection never fetches the submitted destination.
 - Route-based responsive frontend.
 - Cloudflare Pages Functions REST API.
@@ -15,6 +16,8 @@ SCAMGUARD TZ is an independent, Tanzania-focused digital-safety platform for ins
 - Public threat API returns only reviewed/published records.
 - A single role-aware sign-in page for administrators and regular users; server-verified role-based redirects and protected community-report moderation.\n- Public user registration, sign-in, server-managed sessions and a basic personal account workspace (requires the existing identity schema and `USER_SESSION_SECRET`).
 - API readiness endpoint reports whether D1 is connected.
+
+See [Google Web Risk setup and privacy controls](docs/CLOUDFLARE_SETUP.md#8-enable-optional-google-web-risk-url-reputation-checks) before enabling external lookups.
 
 ## Technology
 - React 18, TypeScript, Vite
