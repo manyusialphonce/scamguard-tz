@@ -7,8 +7,8 @@ export type UserProfile = {
   displayName: string;
   emailVerified: boolean;
 };
-type AuthResponse = { success?: boolean; authenticated?: boolean; user?: UserProfile; error?: string };
-type SessionResponse = { authenticated?: boolean; user?: UserProfile; error?: string };
+type AuthResponse = { success?: boolean; authenticated?: boolean; role?: "admin" | "user"; redirectTo?: string; user?: UserProfile; error?: string };
+type SessionResponse = { authenticated?: boolean; role?: "admin" | "user"; redirectTo?: string; user?: UserProfile; error?: string };
 
 function navigate(path: string) {
   if (window.location.pathname !== path) {
@@ -33,9 +33,9 @@ export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "regis
     fetch("/api/auth/session", { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(async response => {
         const data = await response.json() as SessionResponse;
-        if (active && response.ok && data.authenticated && data.user) {
-          onAuthenticated(data.user);
-          navigate("/dashboard");
+        if (active && response.ok && data.authenticated) {
+          if (data.role === "admin") navigate("/admin");
+          else if (data.user) { onAuthenticated(data.user); navigate("/dashboard"); }
         }
       })
       .catch(() => undefined);
@@ -63,10 +63,15 @@ export function UserAuthPage({ mode, onAuthenticated }: { mode: "login" | "regis
         body: JSON.stringify(isRegister ? { displayName, email, password } : { email, password })
       });
       const data = await response.json() as AuthResponse;
-      if (!response.ok || !data.authenticated || !data.user) throw new Error(data.error || "We could not complete your request.");
-      onAuthenticated(data.user);
+      if (!response.ok || !data.authenticated) throw new Error(data.error || "We could not complete your request.");
       setPassword("");
       setConfirmation("");
+      if (data.role === "admin") {
+        navigate("/admin");
+        return;
+      }
+      if (!data.user) throw new Error("Your account profile could not be loaded.");
+      onAuthenticated(data.user);
       navigate("/dashboard");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not complete your request. Please try again.");
