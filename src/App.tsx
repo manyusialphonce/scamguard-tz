@@ -140,23 +140,49 @@ function AdminModeration(){
  const [evidenceNote,setEvidenceNote]=useState("");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
+ const [authenticated,setAuthenticated]=useState(false);
+ const [authLoading,setAuthLoading]=useState(true);
+ const [adminEmail,setAdminEmail]=useState("");
+ const [password,setPassword]=useState("");
+ const [csrfToken,setCsrfToken]=useState("");
+ const [signingIn,setSigningIn]=useState(false);
  const active=items.find(item=>item.id===selected)||null;
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{
    const response=await fetch("/api/admin/reports",{headers:{Accept:"application/json"},credentials:"same-origin"});
    const data=await response.json() as {items?:ModerationReport[];error?:string};
-   if(!response.ok)throw new Error(data.error||"Could not load reports. Confirm Cloudflare Access is configured for /admin/* and /api/admin/*.");
+   if(!response.ok)throw new Error(data.error||"Could not load reports. Confirm the administrator session is active.");
    setItems(data.items||[]);
   }catch(e){setError(e instanceof Error?e.message:"Moderation service is unavailable.");}
   finally{setLoading(false);}
  },[]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  let active=true;
+  fetch("/api/admin/session",{credentials:"same-origin",headers:{Accept:"application/json"}})
+   .then(async response=>{const data=await response.json() as {authenticated?:boolean;email?:string;csrfToken?:string};if(!response.ok)throw new Error("Session check failed.");if(!active)return;setAuthenticated(!!data.authenticated);setAdminEmail(data.email||"");setCsrfToken(data.csrfToken||"");if(data.authenticated)void load();})
+   .catch(()=>{if(active)setError("Could not verify the administrator session. Refresh and try again.");})
+   .finally(()=>{if(active)setAuthLoading(false);});
+  return ()=>{active=false;};
+ },[load]);
+ const signIn=async(event:React.FormEvent<HTMLFormElement>)=>{
+  event.preventDefault();if(signingIn)return;setSigningIn(true);setError("");
+  try{
+   const response=await fetch("/api/admin/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({email:adminEmail,password})});
+   const data=await response.json() as {authenticated?:boolean;email?:string;csrfToken?:string;error?:string};
+   if(!response.ok||!data.authenticated)throw new Error(data.error||"Sign-in failed.");
+   setAuthenticated(true);setAdminEmail(data.email||adminEmail);setCsrfToken(data.csrfToken||"");setPassword("");setError("");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Sign-in failed.");}
+  finally{setSigningIn(false);}
+ };
+ const signOut=async()=>{
+  try{await fetch("/api/admin/session",{method:"DELETE",credentials:"same-origin",headers:{"X-CSRF-Token":csrfToken,Accept:"application/json"}});}finally{setAuthenticated(false);setCsrfToken("");setItems([]);setSelected(null);}
+ };
  const act=async(payload:Record<string,string>)=>{
   if(busy)return;
   setBusy(true);setError("");setNotice("");
   try{
-   const response=await fetch("/api/admin/reports",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload)});
+   const response=await fetch("/api/admin/reports",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify(payload)});
    const data=await response.json() as {success?:boolean;error?:string;threatId?:string};
    if(!response.ok||!data.success)throw new Error(data.error||"Moderation action failed.");
    setNotice(payload.action==="approve"?"Report verified. A draft threat was created; it is not public yet.":payload.action==="publish"?"Threat published and now eligible for the public alerts feed.":"Report rejected.");
@@ -165,11 +191,13 @@ function AdminModeration(){
   }catch(e){setError(e instanceof Error?e.message:"Moderation action failed.");}
   finally{setBusy(false);}
  };
+ if(authLoading)return <><PageHead eyebrow="ADMINISTRATION / SECURE SIGN-IN" title="Administrator access." sub="Checking the secure administrator session."/><div className="panel empty-state"><LoaderCircle className="spin"/><b>Verifying session…</b></div></>;
+ if(!authenticated)return <><PageHead eyebrow="ADMINISTRATION / SECURE SIGN-IN" title="Administrator sign-in." sub="This restricted workspace is available only to the designated SCAMGUARD TZ administrator."/><form className="panel form-panel" onSubmit={signIn}><label>Administrator email</label><input type="email" autoComplete="username" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} required/><label>Password</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={256} required/><p className="privacy-note"><LockKeyhole size={14}/> Sessions expire after 8 hours. Sign-in attempts are rate-limited.</p>{error&&<p className="form-error" role="alert">{error}</p>}<button className="primary-btn" type="submit" disabled={signingIn||!adminEmail.trim()||password.length<12}>{signingIn?<LoaderCircle className="spin"/>:<LockKeyhole size={15}/>} {signingIn?"Signing in…":"Sign in securely"}</button></form></>;
  const pending=items.filter(item=>item.status==="pending"||item.status==="under_review").length;
  const verified=items.filter(item=>item.status==="verified").length;
  return <><PageHead eyebrow="ADMINISTRATION / MODERATION" title="Community report review." sub="Review submitted evidence, write a factual public warning, and publish only after a separate confirmation. User-submitted text is untrusted."/>
  <div className="admin-stats"><div className="admin-stat"><span>AWAITING REVIEW</span><b>{pending}</b></div><div className="admin-stat"><span>VERIFIED / DRAFT</span><b>{verified}</b></div><div className="admin-stat"><span>LOADED REPORTS</span><b>{items.length}</b></div></div>
- <div className="admin-toolbar"><div><span className="kicker">MODERATION QUEUE</span><p>Oldest reports are shown first. Maximum 100 per request.</p></div><button className="secondary-btn" onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={14}/> Refresh</button></div>
+ <div className="admin-toolbar"><div><span className="kicker">MODERATION QUEUE</span><p>Signed in as {adminEmail}. Oldest reports are shown first. Maximum 100 per request.</p></div><div className="admin-actions"><button className="secondary-btn" onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={14}/> Refresh</button><button className="secondary-btn" onClick={()=>void signOut()} disabled={busy}>Sign out</button></div></div>
  {notice&&<div className="admin-success" role="status"><Check size={16}/>{notice}</div>}
  {error&&<div className="admin-error" role="alert"><AlertTriangle size={16}/><span>{error}</span></div>}
  {loading?<div className="panel empty-state"><LoaderCircle className="spin"/><b>Loading moderation queue…</b></div>
@@ -183,5 +211,5 @@ function AdminModeration(){
  </>;
 }
 
-function GenericPage({path}:{path:string}){if(path==="/intelligence")return <><PageHead eyebrow="THREAT RESEARCH" title="Threat intelligence." sub="Transparent intelligence requires trusted sources, provenance, timestamps and review."/><div className="module-grid"><article className="module-card"><Activity/><h3>Source monitoring</h3><p>External threat feeds are not connected yet.</p></article><article className="module-card"><BarChart3/><h3>Trend analysis</h3><p>Analytics will appear when verified reports and data pipelines exist.</p></article><article className="module-card"><ClipboardList/><h3>Evidence and review</h3><p>Threat claims must be traceable to reviewed evidence.</p></article></div></>;if(path==="/resources")return <><PageHead eyebrow="HELPFUL LINKS" title="Safety resources." sub="Use official channels to verify, report and secure your accounts."/><div className="resource-list"><a href="https://www.tcra.go.tz/" target="_blank" rel="noreferrer">Tanzania Communications Regulatory Authority <ArrowUpRight/></a><a href="https://www.bot.go.tz/" target="_blank" rel="noreferrer">Bank of Tanzania <ArrowUpRight/></a><a href="https://www.polisi.go.tz/" target="_blank" rel="noreferrer">Tanzania Police Force <ArrowUpRight/></a></div></>;if(path==="/about")return <><PageHead eyebrow="ABOUT THE PROJECT" title="Safer digital decisions for everyone." sub="SCAMGUARD TZ is an independent digital-safety project focused on scam awareness, transparent checks and practical education in Tanzania."/><div className="panel"><h2>Our principles</h2><ul><li>Never invent threat statistics or confirmed incidents.</li><li>Explain what a scan checks and what it cannot establish.</li><li>Protect sensitive information and minimise data collection.</li><li>Encourage verification through official channels.</li></ul></div></>;if(path==="/contact")return <><PageHead eyebrow="GET IN TOUCH" title="Contact SCAMGUARD TZ." sub="For project questions and collaboration enquiries."/><div className="panel"><p>Contact details will be published here when an official support channel is configured.</p><p>Do not send passwords, PINs, OTPs or sensitive financial information.</p></div></>;if(path==="/admin"||path==="/admin/reports")return <AdminModeration/>;if(path.startsWith("/admin")||path.startsWith("/dashboard"))return <><PageHead eyebrow="RESTRICTED AREA" title="Account access required." sub="This workspace is not part of the public SCAMGUARD TZ experience."/><div className="notice"><LockKeyhole/><div><b>Private workspace — access disabled</b><p>User accounts, dashboard access and the remaining administration modules are not implemented yet. The report moderation console is available separately through Cloudflare Access.</p><Link to="/" className="secondary-btn">Return to public home</Link></div></div></>;return <><PageHead eyebrow="SCAMGUARD TZ" title="Page not found." sub="The requested page does not exist."/><Link to="/" className="primary-btn">Return home</Link></>}
+function GenericPage({path}:{path:string}){if(path==="/intelligence")return <><PageHead eyebrow="THREAT RESEARCH" title="Threat intelligence." sub="Transparent intelligence requires trusted sources, provenance, timestamps and review."/><div className="module-grid"><article className="module-card"><Activity/><h3>Source monitoring</h3><p>External threat feeds are not connected yet.</p></article><article className="module-card"><BarChart3/><h3>Trend analysis</h3><p>Analytics will appear when verified reports and data pipelines exist.</p></article><article className="module-card"><ClipboardList/><h3>Evidence and review</h3><p>Threat claims must be traceable to reviewed evidence.</p></article></div></>;if(path==="/resources")return <><PageHead eyebrow="HELPFUL LINKS" title="Safety resources." sub="Use official channels to verify, report and secure your accounts."/><div className="resource-list"><a href="https://www.tcra.go.tz/" target="_blank" rel="noreferrer">Tanzania Communications Regulatory Authority <ArrowUpRight/></a><a href="https://www.bot.go.tz/" target="_blank" rel="noreferrer">Bank of Tanzania <ArrowUpRight/></a><a href="https://www.polisi.go.tz/" target="_blank" rel="noreferrer">Tanzania Police Force <ArrowUpRight/></a></div></>;if(path==="/about")return <><PageHead eyebrow="ABOUT THE PROJECT" title="Safer digital decisions for everyone." sub="SCAMGUARD TZ is an independent digital-safety project focused on scam awareness, transparent checks and practical education in Tanzania."/><div className="panel"><h2>Our principles</h2><ul><li>Never invent threat statistics or confirmed incidents.</li><li>Explain what a scan checks and what it cannot establish.</li><li>Protect sensitive information and minimise data collection.</li><li>Encourage verification through official channels.</li></ul></div></>;if(path==="/contact")return <><PageHead eyebrow="GET IN TOUCH" title="Contact SCAMGUARD TZ." sub="For project questions and collaboration enquiries."/><div className="panel"><p>Contact details will be published here when an official support channel is configured.</p><p>Do not send passwords, PINs, OTPs or sensitive financial information.</p></div></>;if(path==="/admin"||path==="/admin/reports")return <AdminModeration/>;if(path.startsWith("/admin")||path.startsWith("/dashboard"))return <><PageHead eyebrow="RESTRICTED AREA" title="Account access required." sub="This workspace is not part of the public SCAMGUARD TZ experience."/><div className="notice"><LockKeyhole/><div><b>Private workspace — access disabled</b><p>User accounts, dashboard access and the remaining administration modules are not implemented yet. The report moderation console requires administrator sign-in.</p><Link to="/" className="secondary-btn">Return to public home</Link></div></div></>;return <><PageHead eyebrow="SCAMGUARD TZ" title="Page not found." sub="The requested page does not exist."/><Link to="/" className="primary-btn">Return home</Link></>}
 export default function App(){const [path,setPath]=useState(window.location.pathname),[lang,setLang]=useState<Lang>("en");useEffect(()=>{const update=()=>setPath(window.location.pathname);window.addEventListener("popstate",update);return()=>window.removeEventListener("popstate",update);},[]);let page;if(path==="/")page=<Home/>;else if(path==="/scan")page=<Scanner/>;else if(path==="/report-scam")page=<ReportForm/>;else if(path==="/learn")page=<Learning/>;else if(path==="/threats")page=<ThreatsPage/>;else page=<GenericPage path={path}/>;return <Shell path={path} lang={lang} setLang={setLang}>{page}</Shell>}

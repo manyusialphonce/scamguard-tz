@@ -50,15 +50,22 @@ An empty `items` array means there are no currently published alerts; it does no
 
 ## Protected admin moderation
 
-The moderator interface is available at `/admin` and `/admin/reports`. Protect both paths with Cloudflare Access in addition to the API path. The interface supports queue review, reject, approve-to-draft and explicit publish actions. It does not provide general user account management.
+The moderator interface is available at `/admin` and `/admin/reports`. It uses the built-in cardless administrator authentication described in `docs/ADMIN_MODERATION_SETUP.md`; Cloudflare Access is not required.
 
-These endpoints require Cloudflare Access JWT verification and an exact email match against the server-side `ADMIN_EMAILS` allowlist. Configure Access and Pages variables as described in `docs/ADMIN_MODERATION_SETUP.md`.
+### GET /api/admin/session
+Returns whether the current administrator session is active. When authenticated, it also returns the CSRF token required for state-changing moderation requests.
+
+### POST /api/admin/session
+Verifies the configured administrator email and PBKDF2 password hash, then issues an eight-hour Secure, HttpOnly, SameSite=Strict session cookie. Login attempts are rate-limited.
+
+### DELETE /api/admin/session
+Revokes the current session. Requires the session's `X-CSRF-Token` and a same-origin request.
 
 ### GET /api/admin/reports
-Returns up to 100 reports awaiting review or already verified. Requires a valid administrator Access JWT.
+Returns up to 100 reports awaiting review or already verified. Requires a valid administrator session.
 
 ### PATCH /api/admin/reports
-Supports `reject`, `approve` and `publish` actions. Approval creates a linked draft threat; publication is a separate explicit step. All transitions are conditional and audit logged.
+Supports `reject`, `approve` and `publish` actions. Requires a valid administrator session, same-origin request and CSRF token. Approval creates a linked draft threat; publication is a separate explicit step. All transitions are conditional and audit logged.
 
 Example rejection:
 ```json

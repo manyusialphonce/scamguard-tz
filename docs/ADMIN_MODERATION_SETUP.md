@@ -1,84 +1,85 @@
-# Secure admin moderation setup
+# Cardless administrator authentication and moderation
 
-This release adds a protected report moderation console and server-side API. Both are protected by Cloudflare Access JWT verification and an explicit email allowlist. General user account registration and dashboard features remain out of scope.
+SCAMGUARD TZ uses a built-in password-based administrator session. It does not require Cloudflare Zero Trust, Cloudflare Access, a payment card, or a third-party identity provider.
 
-## 1. Configure Cloudflare Access
+## 1. Apply the D1 migration
 
-1. In Cloudflare Zero Trust, create an Access self-hosted application for `scamguard-tz.pages.dev`.
-2. Protect both `/admin*` and `/api/admin/*` on the production hostname. If the Access UI requires separate path applications, create one for each path pattern and apply the same named-administrator Allow policy. Do not protect the public site.
-3. Add an Allow policy limited to the named administrator email addresses. Do not use a public `Everyone` policy.
-4. Keep the Access application enabled for the production hostname. The API independently verifies the `Cf-Access-Jwt-Assertion` signature, issuer, audience, not-before/expiry claims and administrator email allowlist; the edge policy is an additional layer.
-5. Do not share Access service tokens or administrator credentials in chat or Git.
+Apply `migrations/0003_admin_sessions.sql` once to the existing `scamguard-tz-db` database, after migrations 0001 and 0002.
 
-## 2. Configure Pages Production variables
+This migration only creates `admin_sessions` and `admin_login_attempts`. It does not delete, rename, or rewrite existing report, threat, user, or audit data. Do not rerun migrations 0001 or 0002.
 
-Set these non-secret variables on the `scamguard-tz` Pages project:
+## 2. Generate the administrator password hash
 
-| Name | Value |
-|---|---|
-| `CF_ACCESS_TEAM_DOMAIN` | Your Cloudflare Access team hostname, e.g. `your-team.cloudflareaccess.com` (hostname only) |
-| `CF_ACCESS_AUD` | The Access application's AUD tag |
-| `ADMIN_EMAILS` | Comma-separated exact administrator email addresses |
+Use Python 3 on a trusted device (Termux with Python installed is suitable). This script prompts for the password without echoing it and prints only a PBKDF2-SHA256 hash. Choose a unique password of at least 12 characters.
 
-`ADMIN_EMAILS` is an authorization allowlist, not a replacement for the Access policy. Keep it as narrow as possible. These variables must match the production Access application.
-
-After saving, trigger a new Production deployment.
-
-## 3. Moderation API
-
-All routes require a valid Cloudflare Access JWT and an email present in `ADMIN_EMAILS`. Requests without a valid token return HTTP 401. The API never trusts a role supplied by the browser.
-
-### `GET /api/admin/reports`
-
-Returns up to 100 oldest reports in `pending`, `under_review` or `verified` states. Report descriptions contain user-submitted content; treat them as untrusted input and do not render them as HTML.
-
-### `PATCH /api/admin/reports` — reject
-
-```json
-{ "action": "reject", "reportId": "<report-id>" }
+```bash
+python - <<'PY'
+import base64, getpass, hashlib, secrets
+password = getpass.getpass("New SCAMGUARD admin password: ")
+confirm = getpass.getpass("Confirm password: ")
+if password != confirm or len(password) < 12:
+    raise SystemExit("Passwords must match and contain at least 12 characters.")
+salt = secrets.token_bytes(16)
+digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 210000, dklen=32)
+b64 = lambda value: base64.urlsafe_b64encode(value).decode().rstrip("=")
+print("pbkdf2$210000$" + b64(salt) + "$" + b64(digest))
+PY
 ```
 
-### `PATCH /api/admin/reports` — approve into a draft threat
+Keep the printed hash private. Do not paste the password or hash into source code, GitHub, an issue, or chat.
 
-```json
-{
-  "action": "approve",
-  "reportId": "<report-id>",
-  "title": "A concise reviewed warning title",
-  "summary": "A factual public-facing summary that does not expose personal data.",
-  "evidenceNote": "Optional internal review note"
-}
+Generate a separate session-signing/rate-limit secret in Termux:
+
+```bash
+openssl rand -hex 32
 ```
 
-Approval changes the report to `verified` and creates a linked `draft` threat record. It does not publish it.
+## 3. Configure Cloudflare Pages Production variables
 
-### `PATCH /api/admin/reports` — publish an approved draft
+Open the `scamguard-tz` Pages project → Settings → Variables and Secrets → Production. Add:
 
-```json
-{ "action": "publish", "reportId": "<report-id>", "threatId": "<threat-id>" }
-```
+| Name | Type | Value |
+|---|---|---|
+| `ADMIN_EMAIL` | Text | The exact administrator email address |
+| `ADMIN_PASSWORD_HASH` | Secret | The PBKDF2 string printed by the script |
+| `ADMIN_SESSION_SECRET` | Secret | The 64-character hex value from `openssl rand -hex 32` |
 
-Publishing is allowed only when the report is `verified`, the draft is linked to that report, and the threat is still a draft. The public `/api/threats` endpoint then exposes it.
+Do not add the plain-text password as a variable. Do not configure `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, or Cloudflare Access for this implementation.
 
-## 4. Audit and safety properties
+Save the settings and trigger a new Production deployment so Pages Functions receive the variables.
 
-- Every action is guarded server-side by verified Access JWT and email allowlist.
-- State transitions are conditional, preventing a stale moderator request from overwriting a report that has already been reviewed.
-- Approval creates a draft; publication is a separate explicit action.
-- Approval and publication audit events are written in the same D1 batch as their state transition.
-- User-submitted report text is never automatically copied into the public threat title or summary; the moderator must write reviewed public copy.
-- The API stores the Access email in audit metadata. It does not require a `users` account row.
-- The moderation UI is available at `/admin` and `/admin/reports`; keep both page and API paths behind Access. The wider admin modules, user registration, dashboard and general account/session system are not implemented.
+## 4. Sign in
 
-## 5. Verification checklist
+Open `https://scamguard-tz.pages.dev/admin`. Sign in using the configured email and the original password. The password is never stored in the database; only its PBKDF2 hash is configured as a Pages secret.
 
-1. Without Access authentication, `/admin` requires Access login and `GET /api/admin/reports` returns 401.
-2. An authenticated email not in `ADMIN_EMAILS` returns 401.
-3. An allowlisted administrator can open `/admin/reports` and list pending reports.
-4. Rejecting a pending report changes its status to `rejected` and writes an audit event.
-5. Approving a pending report creates a linked `draft` threat and changes report status to `verified`.
-6. A draft cannot be published unless linked to a verified report.
-7. After publishing, `/api/threats` returns the reviewed record.
-8. Replaying a completed state transition returns 409 rather than duplicating or overwriting it.
+Sessions:
+- Use a cryptographically random opaque cookie marked HttpOnly, Secure and SameSite=Strict.
+- Store only a SHA-256 hash of the session token in D1.
+- Expire after 8 hours and can be revoked by signing out.
+- Require a CSRF token for moderation mutations and validate the request Origin when present.
+- Are invalidated if the configured administrator email changes.
 
-Do not apply database migrations for this feature; it uses the existing report, threat-intelligence and audit-log tables.
+Login throttling allows up to five failed attempts per IP in a 15-minute window. IP addresses are HMACed with `ADMIN_SESSION_SECRET`; raw IP addresses are not stored.
+
+## 5. Moderation API
+
+- `GET /api/admin/session`: returns the current session state and CSRF token.
+- `POST /api/admin/session`: verifies the configured administrator credentials and creates a session.
+- `DELETE /api/admin/session`: revokes the current session (requires `X-CSRF-Token`).
+- `GET /api/admin/reports`: lists up to 100 oldest pending, under-review, or verified reports.
+- `PATCH /api/admin/reports`: rejects, approves into a draft, or publishes an approved draft. Every mutation requires the active session, same-origin request and CSRF token.
+
+Approval still creates a draft threat only. Publication remains a separate explicit action. Audit records are written with the moderation state transitions. Public threat alerts continue to expose published records only.
+
+## 6. Verification checklist
+
+1. Before configuring secrets and migration, the sign-in UI must not grant access; API requests must fail closed.
+2. After applying the migration and configuring all three Production variables, an incorrect password returns 401.
+3. The sixth failed login attempt in a 15-minute window is throttled with 429.
+4. A valid administrator can sign in and reload the page without losing the session.
+5. An unauthenticated request to `GET /api/admin/reports` returns 401.
+6. A PATCH without a valid CSRF token or same-origin request is rejected.
+7. Reject, approve-to-draft, and publish transitions retain their existing conditional D1 updates and audit logging.
+8. Signing out revokes the session; reusing the old cookie must return 401.
+
+The public scanner, report submission, Turnstile, D1 report records, and public threat feed do not depend on administrator sign-in and must remain unchanged.
