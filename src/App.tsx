@@ -205,7 +205,7 @@ export default function App(){
  const [path,setPath]=useState(window.location.pathname);
  const [lang,setLang]=useState<Lang>("en");
  const [user,setUser]=useState<UserProfile|null>(null);
- const handleAuthenticated=useCallback((profile:UserProfile)=>setUser(profile),[]);
+ const handleAuthenticated=useCallback((profile:UserProfile|null)=>setUser(profile),[]);
  const handleSignedOut=useCallback(()=>setUser(null),[]);
  useEffect(()=>{
   const update=()=>setPath(window.location.pathname);
