@@ -17,8 +17,14 @@ Runs the shared deterministic URL or message analyzer. Submitted URLs are parsed
 
 Request:
 ```json
-{ "type": "url", "value": "https://example.com" }
+{ "type": "url", "value": "https://example.com", "externalLookup": false }
 ```
+
+Set externalLookup to true only after the user explicitly consents to share the URL with Google Web Risk. This option is available for URL scans only. The provider checks the submitted URL against malware, social-engineering and unwanted-software threat lists; SCAMGUARD does not fetch the destination or follow redirects. URLs containing credentials or sensitive query parameter names are blocked from external sharing.
+
+The response may include externalReputation with status flagged, checked, not_configured, unavailable or privacy_blocked. checked means no match was returned by the selected lists, not that the URL is safe. flagged includes provider threat types. Provider errors and rate limits never become a clean result.
+
+Configure the Cloudflare Pages secret GOOGLE_WEB_RISK_API_KEY, the RATE_LIMIT KV binding and SCAN_RATE_LIMIT_SECRET to enable the integration. External lookups are limited to 10 per IP per hour. Without these settings, local analysis still works and the response explains why live lookup is unavailable.
 `type` is `url` or `message`. URL input is limited to 2,048 characters; message input to 5,000. Results are heuristic indicators, not a reputation verdict. The current frontend scanner runs the same analyzer locally to avoid uploading the user's input.
 
 Optional API rate limiting requires both a KV binding named `RATE_LIMIT` and the secret `SCAN_RATE_LIMIT_SECRET`.
