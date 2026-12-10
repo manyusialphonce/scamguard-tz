@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   id TEXT PRIMARY KEY NOT NULL,
   admin_email TEXT NOT NULL COLLATE NOCASE,
   token_hash TEXT NOT NULL UNIQUE,
+  credential_fingerprint TEXT NOT NULL,
   csrf_token TEXT NOT NULL,
   expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
