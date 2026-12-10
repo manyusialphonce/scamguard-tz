@@ -95,13 +95,14 @@ async function recordFailure(request: Request, env: AdminEnv): Promise<void> {
   ).bind(key, timestamp, cutoff, cutoff, timestamp, cutoff, blockedUntil).run();
 }
 export async function authenticateAdmin(request: Request, env: AdminEnv): Promise<{ email: string; session: SessionRow } | null> {
-  if (!env.DB || !env.ADMIN_SESSION_SECRET) return null;
+  if (!env.DB || !env.ADMIN_SESSION_SECRET || !env.ADMIN_PASSWORD_HASH) return null;
   const token = cookie(request, "sg_admin_session");
   if (!token || token.length > 100) return null;
   const tokenHash = await sha256(token);
   const configuredEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
   if (!configuredEmail) return null;
-  const session = await env.DB.prepare("SELECT id, csrf_token, expires_at, admin_email AS email FROM admin_sessions WHERE token_hash = ? AND admin_email = ? AND expires_at > ?").bind(tokenHash, configuredEmail, new Date().toISOString()).first<SessionRow>();
+  const credentialFingerprint = await sha256(env.ADMIN_PASSWORD_HASH);
+  const session = await env.DB.prepare("SELECT id, csrf_token, expires_at, admin_email AS email FROM admin_sessions WHERE token_hash = ? AND admin_email = ? AND credential_fingerprint = ? AND expires_at > ?").bind(tokenHash, configuredEmail, credentialFingerprint, new Date().toISOString()).first<SessionRow>();
   if (!session) return null;
   return { email: session.email, session };
 }
@@ -134,7 +135,7 @@ export async function loginAdmin(request: Request, env: AdminEnv): Promise<Respo
   const csrf = randomToken(24);
   const id = crypto.randomUUID();
   const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
-  const inserted = await env.DB.prepare("INSERT INTO admin_sessions (id, admin_email, token_hash, csrf_token, expires_at) VALUES (?, ?, ?, ?, ?)").bind(id, configuredEmail, await sha256(token), csrf, expires).run();
+  const inserted = await env.DB.prepare(undefined).bind(id, configuredEmail, await sha256(token), await sha256(env.ADMIN_PASSWORD_HASH), csrf, expires).run();
   if (!inserted.success) return json({ error: "Could not create an administrator session." }, 503);
   await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(await clientKey(request, env.ADMIN_SESSION_SECRET)).run();
   await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(new Date().toISOString()).run();
