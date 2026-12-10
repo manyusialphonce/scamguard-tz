@@ -102,6 +102,7 @@ async function isRateLimited(request: Request, env: UserAuthEnv, scope: string, 
   const cutoff = new Date(Date.now() - windowSeconds * 1000).toISOString();
   await env.DB.prepare("INSERT INTO rate_limit_events (id, scope, subject_hash, created_at) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), scope, key, new Date().toISOString()).run();
   const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM rate_limit_events WHERE scope = ? AND subject_hash = ? AND created_at > ?").bind(scope, key, cutoff).first<{ total: number }>();
+  await env.DB.prepare("DELETE FROM rate_limit_events WHERE scope = ? AND created_at <= ?").bind(scope, cutoff).run();
   return (row?.total ?? limit + 1) > limit;
 }
 function configured(env: UserAuthEnv): boolean {
