@@ -13,7 +13,7 @@ SCAMGUARD TZ is an independent, Tanzania-focused digital-safety platform for ins
 - D1 schema for private scam reports, reviewed threat intelligence, and revocable admin sessions.
 - Report submission API with Turnstile verification and server-side validation (requires Cloudflare resources to be configured).
 - Public threat API returns only reviewed/published records.
-- Cardless administrator sign-in and protected community-report moderation (requires the admin migration and Pages secrets).\n- Public user registration, sign-in, server-managed sessions and a basic personal account workspace (requires the existing identity schema and `USER_SESSION_SECRET`).
+- A single role-aware sign-in page for administrators and regular users; server-verified role-based redirects and protected community-report moderation.\n- Public user registration, sign-in, server-managed sessions and a basic personal account workspace (requires the existing identity schema and `USER_SESSION_SECRET`).
 - API readiness endpoint reports whether D1 is connected.
 
 ## Technology
@@ -62,10 +62,10 @@ Do not put secret values in GitHub or source code.
 | `/api/config` | GET | Public Turnstile site-key configuration |
 | `/api/reports` | POST | Submit a private pending scam report |
 | `/api/threats` | GET | Read reviewed and published threat notices |
-| `/api/analyze` | POST | Same deterministic heuristic rules as the frontend scanner |\n| `/api/auth/register` | POST | Create a regular user account and session |\n| `/api/auth/login` | POST | Authenticate a regular user |\n| `/api/auth/session` | GET | Check the current user session |\n| `/api/auth/logout` | DELETE | Revoke the current user session |
+| `/api/analyze` | POST | Same deterministic heuristic rules as the frontend scanner |\n| `/api/auth/register` | POST | Create a regular user account and session |\n| `/api/auth/login` | POST | Authenticate an administrator or regular user and return the server-verified role and redirect destination |\n| `/api/auth/session` | GET | Check the current user session |\n| `/api/auth/logout` | DELETE | Revoke the current user session |
 
 ## Product status
-This is an actively developed MVP. Public registration and login now create secure regular-user sessions, and the account page displays the authenticated profile. Email verification, password reset, persistent scan history, saved items, learning quizzes/progress, full localization, and the remaining admin modules are not yet complete. The report moderation console now has its own administrator authentication; see [admin setup](docs/ADMIN_MODERATION_SETUP.md). The report moderation console is available at `/admin` with server-side administrator authentication. General user dashboards and the remaining admin modules are not implemented. Hiding navigation is only a UI safeguard, not a substitute for server-side authorization. Do not represent the platform as an official government, bank, telecom or law-enforcement service.
+This is an actively developed MVP. Public registration and login now create secure regular-user sessions, and the account page displays the authenticated profile. Email verification, password reset, persistent scan history, saved items, learning quizzes/progress, full localization, and the remaining admin modules are not yet complete. The report moderation console uses the same sign-in page as regular users; the server routes authenticated administrators to `/admin` and regular users to `/dashboard`. See [admin setup](docs/ADMIN_MODERATION_SETUP.md). The report moderation console is available at `/admin` with server-side administrator authentication. General user dashboards and the remaining admin modules are not implemented. Hiding navigation is only a UI safeguard, not a substitute for server-side authorization. Do not represent the platform as an official government, bank, telecom or law-enforcement service.
 
 ## Security
 See [API reference](docs/API.md), [Security notes](docs/SECURITY.md), [Backend architecture](docs/ARCHITECTURE.md), [Cloudflare setup](docs/CLOUDFLARE_SETUP.md), and [Audit report](docs/AUDIT-2026-12-10.md).
