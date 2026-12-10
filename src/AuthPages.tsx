@@ -125,7 +125,7 @@ export function UserDashboard({ user: initialUser, onSignedOut }: { user: UserPr
         if (!data.authenticated || !data.user) { onSignedOut(); navigate("/login"); return; }
         setUser(data.user);
       })
-      .catch(e => { if (active) setError(e instanceof Error ? e.message : "Account service is unavailable."); })
+      .catch(e => { if (active) { setError(e instanceof Error ? e.message : "Account service is unavailable."); setUser(null); onSignedOut(); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [onSignedOut]);
