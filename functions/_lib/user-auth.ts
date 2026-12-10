@@ -83,7 +83,7 @@ function sessionCookie(value: string, maxAge: number): string {
 }
 export function userRequestOriginAllowed(request: Request): boolean {
   const origin = request.headers.get("Origin");
-  return !origin || origin === new URL(request.url).origin;
+  return origin === new URL(request.url).origin;
 }
 function publicUser(user: UserRecord) {
   return {
