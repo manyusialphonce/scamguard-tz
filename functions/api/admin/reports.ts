@@ -1,33 +1,6 @@
-interface D1Result {
-  success: boolean;
-  meta?: { changes?: number };
-}
-interface D1PreparedStatement {
-  bind(...values: unknown[]): D1PreparedStatement;
-  first<T>(): Promise<T | null>;
-  all<T>(): Promise<{ success: boolean; results?: T[] }>;
-  run(): Promise<D1Result>;
-}
-interface D1Database {
-  prepare(query: string): D1PreparedStatement;
-  batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
-}
-type Env = {
-  DB?: D1Database;
-  CF_ACCESS_TEAM_DOMAIN?: string;
-  CF_ACCESS_AUD?: string;
-  ADMIN_EMAILS?: string;
-};
+import { authenticateAdmin, json, requireCsrf, type AdminEnv } from "./auth";
 
-type AccessClaims = {
-  aud?: string[];
-  exp?: number;
-  nbf?: number;
-  iss?: string;
-  email?: string;
-  sub?: string;
-};
-
+type Env = AdminEnv;
 type ReportRow = {
   id: string;
   reference_code: string;
@@ -41,76 +14,15 @@ type ReportRow = {
   published_threat_status: string | null;
 };
 
-const json = (data: unknown, status = 200) => Response.json(data, {
-  status,
-  headers: {
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer"
-  }
-});
-
-function decodeBase64Url(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
-  return Uint8Array.from(binary, char => char.charCodeAt(0));
-}
-
-function decodeSegment<T>(segment: string): T {
-  return JSON.parse(new TextDecoder().decode(decodeBase64Url(segment))) as T;
-}
-
-async function verifyAccessToken(request: Request, env: Env): Promise<string | null> {
-  const teamDomain = env.CF_ACCESS_TEAM_DOMAIN?.trim().replace(/^https:\/\//, "").replace(/\/$/, "");
-  const audience = env.CF_ACCESS_AUD?.trim();
-  const allowedEmails = new Set((env.ADMIN_EMAILS || "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean));
-  if (!teamDomain || !/^[a-z0-9.-]+$/.test(teamDomain) || !audience || allowedEmails.size === 0) return null;
-
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token || token.length > 12000) return null;
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-
-  try {
-    const header = decodeSegment<{ alg?: string; kid?: string }>(parts[0]);
-    const claims = decodeSegment<AccessClaims>(parts[1]);
-    const issuer = `https://${teamDomain}`;
-    if (header.alg !== "RS256" || !header.kid || claims.iss !== issuer) return null;
-    if (!Array.isArray(claims.aud) || !claims.aud.includes(audience)) return null;
-    const now = Math.floor(Date.now() / 1000);
-    if (typeof claims.exp !== "number" || claims.exp <= now) return null;
-    if (typeof claims.nbf === "number" && claims.nbf > now + 60) return null;
-    if (!claims.email || !allowedEmails.has(claims.email.toLowerCase())) return null;
-
-    const response = await fetch(`https://${teamDomain}/cdn-cgi/access/certs`, {
-      headers: { Accept: "application/json" },
-      cf: { cacheTtl: 300, cacheEverything: true }
-    } as RequestInit);
-    if (!response.ok) return null;
-    const jwks = await response.json() as { keys?: JsonWebKey[] };
-    const jwk = jwks.keys?.find(key => (key as JsonWebKey & { kid?: string }).kid === header.kid);
-    if (!jwk) return null;
-
-    const publicKey = await crypto.subtle.importKey(
-      "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
-    );
-    const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
-    const signature = decodeBase64Url(parts[2]);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signature, signingInput);
-    return valid ? claims.email.toLowerCase() : null;
-  } catch {
-    return null;
-  }
-}
-
 function isValidText(value: unknown, min: number, max: number): value is string {
   return typeof value === "string" && value.trim().length >= min && value.trim().length <= max;
 }
 
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }) => {
   if (!env.DB) return json({ error: "Moderation service is unavailable." }, 503);
-  const actor = await verifyAccessToken(request, env);
-  if (!actor) return json({ error: "Administrator authentication is required." }, 401);
+  const auth = await authenticateAdmin(request, env);
+  if (!auth) return json({ error: "Administrator sign-in is required." }, 401);
+  const actor = auth.email;
 
   try {
     const result = await env.DB.prepare(
@@ -129,11 +41,10 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
 
 export const onRequestPatch = async ({ request, env }: { request: Request; env: Env }) => {
   if (!env.DB) return json({ error: "Moderation service is unavailable." }, 503);
-  const actor = await verifyAccessToken(request, env);
-  if (!actor) return json({ error: "Administrator authentication is required." }, 401);
-
-  const origin = request.headers.get("Origin");
-  if (origin && origin !== new URL(request.url).origin) return json({ error: "Request origin is not allowed." }, 403);
+  const auth = await authenticateAdmin(request, env);
+  if (!auth) return json({ error: "Administrator sign-in is required." }, 401);
+  const actor = auth.email;
+  if (!await requireCsrf(request, auth.session)) return json({ error: "Invalid request origin or CSRF token." }, 403);
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return json({ error: "Expected application/json." }, 415);
   }
