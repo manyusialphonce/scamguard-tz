@@ -114,36 +114,49 @@ export async function requireCsrf(request: Request, session: SessionRow): Promis
   return !!header && header.length <= 100 && header === session.csrf_token;
 }
 export async function loginAdmin(request: Request, env: AdminEnv): Promise<Response> {
-  if (!env.DB || !env.ADMIN_SESSION_SECRET || !env.ADMIN_EMAIL || !env.ADMIN_PASSWORD_HASH) return json({ error: "Admin authentication is not configured." }, 503);
-  if (!validOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return json({ error: "Expected application/json." }, 415);
-  if (await isRateLimited(request, env)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
-  let body: { email?: unknown; password?: unknown };
+  let stage = "configuration";
   try {
-    const raw = await request.text();
-    if (raw.length > 2048) return json({ error: "Request is too large." }, 413);
-    body = JSON.parse(raw) as typeof body;
-  } catch { return json({ error: "Invalid JSON." }, 400); }
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  const password = typeof body.password === "string" ? body.password : "";
-  const configuredEmail = env.ADMIN_EMAIL.trim().toLowerCase();
-  const passwordValid = await verifyPassword(password.slice(0, 256), env.ADMIN_PASSWORD_HASH);
-  const valid = email === configuredEmail && password.length >= 12 && password.length <= 256 && passwordValid;
-  if (!valid) {
-    await recordFailure(request, env);
-    return json({ error: "Email or password is incorrect." }, 401);
+    if (!env.DB || !env.ADMIN_SESSION_SECRET || !env.ADMIN_EMAIL || !env.ADMIN_PASSWORD_HASH) return json({ error: "Admin authentication is not configured." }, 503);
+    if (!validOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return json({ error: "Expected application/json." }, 415);
+    stage = "rate_limit_check";
+    if (await isRateLimited(request, env)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
+    stage = "request_validation";
+    let body: { email?: unknown; password?: unknown };
+    try {
+      const raw = await request.text();
+      if (raw.length > 2048) return json({ error: "Request is too large." }, 413);
+      body = JSON.parse(raw) as typeof body;
+    } catch { return json({ error: "Invalid JSON." }, 400); }
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const configuredEmail = env.ADMIN_EMAIL.trim().toLowerCase();
+    stage = "password_verification";
+    const passwordValid = await verifyPassword(password.slice(0, 256), env.ADMIN_PASSWORD_HASH);
+    const valid = email === configuredEmail && password.length >= 12 && password.length <= 256 && passwordValid;
+    if (!valid) {
+      stage = "record_failed_attempt";
+      await recordFailure(request, env);
+      return json({ error: "Email or password is incorrect." }, 401);
+    }
+    stage = "session_creation";
+    const token = randomToken();
+    const csrf = randomToken(24);
+    const id = crypto.randomUUID();
+    const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+    const inserted = await env.DB.prepare("INSERT INTO admin_sessions (id, admin_email, token_hash, credential_fingerprint, csrf_token, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, configuredEmail, await sha256(token), await sha256(env.ADMIN_PASSWORD_HASH), csrf, expires).run();
+    if (!inserted.success) return json({ error: "Could not create an administrator session." }, 503);
+    stage = "session_cleanup";
+    await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(await clientKey(request, env.ADMIN_SESSION_SECRET)).run();
+    await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(new Date().toISOString()).run();
+    return new Response(JSON.stringify({ authenticated: true, email: configuredEmail, csrfToken: csrf, expiresAt: expires }), {
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": setCookie("sg_admin_session", token, 8 * 60 * 60, true) }
+    });
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    console.error("[admin-auth] login failed", { stage, errorName });
+    return json({ error: "Administrator authentication is temporarily unavailable." }, 503);
   }
-  const token = randomToken();
-  const csrf = randomToken(24);
-  const id = crypto.randomUUID();
-  const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
-  const inserted = await env.DB.prepare("INSERT INTO admin_sessions (id, admin_email, token_hash, credential_fingerprint, csrf_token, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, configuredEmail, await sha256(token), await sha256(env.ADMIN_PASSWORD_HASH), csrf, expires).run();
-  if (!inserted.success) return json({ error: "Could not create an administrator session." }, 503);
-  await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(await clientKey(request, env.ADMIN_SESSION_SECRET)).run();
-  await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(new Date().toISOString()).run();
-  return new Response(JSON.stringify({ authenticated: true, email: configuredEmail, csrfToken: csrf, expiresAt: expires }), {
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": setCookie("sg_admin_session", token, 8 * 60 * 60, true) }
-  });
 }
 export async function logoutAdmin(request: Request, env: AdminEnv): Promise<Response> {
   const auth = await authenticateAdmin(request, env);
