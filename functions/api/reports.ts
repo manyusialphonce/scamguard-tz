@@ -109,7 +109,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       "INSERT INTO rate_limit_events (id, scope, subject_hash) " +
       "SELECT ?, 'report_submit', ? WHERE " +
       "(SELECT COUNT(*) FROM rate_limit_events WHERE scope = 'report_submit' " +
-      "AND subject_hash = ? AND created_at >= datetime('now', '-1 hour')) < 5"
+      "AND subject_hash = ? AND julianday(created_at) >= julianday('now', '-1 hour')) < 5"
     ).bind(crypto.randomUUID(), subjectHash, subjectHash).run();
 
     if (!rateLimit.success) return json({ error: "Unable to accept the report right now." }, 503);
@@ -128,7 +128,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
 
     // Keep the abuse-control table bounded without storing raw IP addresses.
     await env.DB.prepare(
-      "DELETE FROM rate_limit_events WHERE created_at < datetime('now', '-2 days')"
+      "DELETE FROM rate_limit_events WHERE julianday(created_at) < julianday('now', '-2 days')"
     ).run();
 
     return json({
