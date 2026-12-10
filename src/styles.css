@@ -44,3 +44,50 @@
 @keyframes check-pop{0%{transform:scale(.65);opacity:.35}75%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 @media(max-width:680px){.footer-credit{margin-left:0;padding-left:0;border-left:0;width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Multi-page application shell and route views */
+.top-nav{display:flex;align-items:center;gap:22px}.top-link{font-size:11px;color:#9aabc0;text-decoration:none;font-weight:700;transition:color .2s}.top-link:hover,.top-link.active{color:#72f0c1}
+.app-layout{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:calc(100vh - 78px)}
+.sidebar{border-right:1px solid #ffffff12;padding:26px 14px;background:#091522;display:flex;flex-direction:column;gap:5px}
+.sidebar-label{font:9px 'DM Mono';letter-spacing:.16em;color:#657990;padding:16px 11px 8px}
+.side-link{display:flex;align-items:center;gap:11px;padding:11px;border-radius:8px;color:#9aabc0;text-decoration:none;font-size:11px;font-weight:700;transition:all .2s}
+.side-link:hover,.side-link.active{background:#72f0c111;color:#72f0c1}
+.sidebar-note{margin:24px 5px 0;padding:15px;border:1px solid #72f0c124;border-radius:10px;color:#72f0c1;display:grid;gap:9px}
+.sidebar-note b{font-size:11px;color:#e4f5ef}.sidebar-note span{font-size:10px;line-height:1.6;color:#8ea2b5}
+.page-content{width:min(1100px,100%);padding:48px clamp(20px,4vw,58px) 80px;margin:0 auto;min-width:0}
+.page-head{margin-bottom:30px;max-width:760px;animation:rise-in .55s ease both}
+.page-head h1{font-size:clamp(34px,4.5vw,54px);letter-spacing:-.06em;line-height:1.08;margin:14px 0}
+.page-head>p{font-size:13px;line-height:1.8;color:#9aabc0;max-width:680px}
+.home-hero{display:grid;grid-template-columns:1fr .8fr;align-items:center;gap:35px;min-height:510px;padding:35px 0 55px}
+.home-hero h1{font-size:clamp(48px,6vw,76px);line-height:1.04;letter-spacing:-.065em;margin:22px 0}
+.home-hero h1 em{font-style:normal;color:#72f0c1}
+.home-hero .hero-copy>p{max-width:570px;color:#a5b3c5;font-size:14px;line-height:1.9}
+.home-section{padding:42px 0 20px;border-top:1px solid #ffffff12}
+.section-title h2{font-size:clamp(25px,3vw,36px);letter-spacing:-.04em;margin:12px 0 24px}
+.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.module-card{display:block;min-height:175px;padding:20px;border:1px solid #ffffff16;border-radius:11px;background:#101d2d;color:#72f0c1;text-decoration:none;transition:transform .22s,border-color .22s,box-shadow .22s;animation:rise-in .55s ease both}
+.module-card:hover{transform:translateY(-5px);border-color:#72f0c16b;box-shadow:0 15px 32px #0003}
+.module-card h3{font-size:14px;color:#eff5fa;margin:15px 0 8px}.module-card p{font-size:11px;line-height:1.7;color:#91a2b5;min-height:38px}.module-card>span{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;margin-top:14px}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{padding:24px;background:#101d2d;border:1px solid #ffffff16;border-radius:12px;min-width:0}
+.mode-tabs{display:flex;gap:7px;padding:5px;background:#091522;border-radius:9px;margin-bottom:24px}
+.panel textarea,.panel select{width:100%;padding:13px;border:1px solid #ffffff20;border-radius:8px;background:#091522;color:#edf5fa;font:12px Manrope;outline:none;margin:8px 0 17px}
+.panel textarea{height:145px;resize:vertical;line-height:1.7}.panel select{height:44px}
+.panel label{display:block;font:9px 'DM Mono';letter-spacing:.13em;color:#91a5b8;margin-top:8px}
+.privacy-note{display:flex;align-items:center;gap:7px;font-size:10px;color:#8fa0b4;margin:0 0 15px}
+.primary-btn.full{width:100%;justify-content:center;border:0;cursor:pointer}.primary-btn:disabled{opacity:.4;cursor:not-allowed}
+.empty-state{min-height:260px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#72f0c1;gap:10px}
+.empty-state b{font-size:13px;color:#e8eff6}.empty-state p{font-size:10px;color:#8799ae;line-height:1.7;max-width:280px}
+.disclaimer{border-top:1px solid #ffffff14;padding-top:13px;color:#8495a9;font-size:9px;line-height:1.7;margin-top:auto}
+.stage-list{padding:18px 0}.stage{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid #ffffff12;color:#dfe8ef;font-size:11px}.stage>span{color:#72f0c1}.stage small{margin-left:auto;color:#8293a8;font:8px 'DM Mono'}
+.report-result h2{font-size:16px;color:#72f0c1}.report-result>p{font-size:11px;line-height:1.7;color:#9aabc0}
+.score{font-size:42px;font-weight:800;color:#72f0c1}.score small{font:11px 'DM Mono';color:#8191a5}
+.report-result h3{font:9px 'DM Mono';letter-spacing:.13em;color:#72f0c1;margin:20px 0 8px}
+.finding-row{padding:10px 0;border-bottom:1px solid #ffffff12}.finding-row b{font-size:10px;color:#e6edf4}.finding-row span{float:right;color:#f4c66f;font:9px 'DM Mono'}.finding-row p{font-size:9px;line-height:1.6;color:#91a2b5;margin:5px 0 0}
+.form-panel{max-width:720px}.form-panel label{margin-top:18px}.form-panel .primary-btn{cursor:pointer;border:0}.notice{display:flex;gap:14px;padding:20px;border:1px solid #f4c66f44;background:#f4c66f0b;border-radius:10px;color:#f4c66f;margin:20px 0}.notice>div{min-width:0}.notice b{color:#f4e6c5;font-size:13px}.notice p{color:#a7b3c0;font-size:11px;line-height:1.7;margin:8px 0}
+.secondary-btn{padding:9px 12px;border:1px solid #ffffff2a;border-radius:7px;background:transparent;color:#dce6ef;font:700 10px Manrope;cursor:pointer}
+.lesson-list{display:grid;gap:12px}.lesson-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:start;padding:20px;border:1px solid #ffffff15;border-radius:10px;background:#101d2d;animation:rise-in .5s ease both}.lesson-number{font:11px 'DM Mono';color:#72f0c1}.lesson-card h2{font-size:15px;margin:0 0 7px}.lesson-card p{font-size:11px;line-height:1.7;color:#91a2b5;margin:0}.lesson-detail{margin-top:15px;padding-top:13px;border-top:1px solid #ffffff14;font-size:11px;color:#dce6ef}.lesson-detail ul,.panel ul{padding-left:18px;color:#9aabc0;font-size:11px;line-height:2}
+.resource-list{display:grid;gap:10px;max-width:760px}.resource-list a{display:flex;align-items:center;justify-content:space-between;padding:18px;border:1px solid #ffffff16;border-radius:9px;color:#dce6ef;text-decoration:none;background:#101d2d;font-size:12px}.resource-list a:hover{border-color:#72f0c1;color:#72f0c1}
+.site-footer{border-top:1px solid #ffffff14;background:#091522;padding:35px 0 25px}.footer-grid{display:grid;grid-template-columns:1.3fr .7fr .7fr;gap:25px}.footer-grid>div:not(.footer-bottom){display:flex;flex-direction:column;align-items:flex-start;gap:10px}.footer-grid>div>b{font-size:11px;color:#e4edf5;margin-bottom:5px}.footer-grid p{font-size:10px;color:#8fa0b4;line-height:1.7;max-width:280px}.footer-grid a:not(.brand){font-size:10px;color:#91a2b5;text-decoration:none}.footer-grid a:hover{color:#72f0c1}.footer-bottom{grid-column:1/-1;border-top:1px solid #ffffff12;padding-top:17px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#75879b;font:9px 'DM Mono'}.footer-bottom strong{color:#cbd7e2}
+@media(max-width:900px){.top-nav{display:none}.app-layout{grid-template-columns:200px minmax(0,1fr)}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-hero{grid-template-columns:1fr .65fr}.hero-visual{transform:scale(.85)}}
+@media(max-width:680px){.app-layout{display:block}.sidebar{display:none}.sidebar.mobile-open{display:flex;position:fixed;z-index:30;top:68px;bottom:0;left:0;width:min(300px,85vw);overflow:auto;box-shadow:20px 0 50px #0008}.page-content{padding:35px 16px 55px}.home-hero{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:42px 0 28px}.home-hero h1{font-size:54px}.home-hero .hero-visual{height:290px;transform:none;width:100%}.module-grid,.tool-grid{grid-template-columns:1fr}.module-card{min-height:0}.lesson-card{grid-template-columns:28px minmax(0,1fr)}.lesson-card .secondary-btn{grid-column:2;justify-self:start}.footer-grid{grid-template-columns:1fr 1fr}.footer-grid>div:first-child,.footer-bottom{grid-column:1/-1}.footer-bottom{flex-direction:column}.nav-wrap .menu-btn{display:flex}.nav-wrap .top-nav.open{display:flex;position:absolute;top:68px;left:0;right:0;background:#0b1928;padding:16px 20px;z-index:30;flex-direction:column;gap:15px;border-bottom:1px solid #ffffff18}.nav-wrap .nav-actions{margin-left:auto}.nav-wrap .nav-cta{display:none}}
